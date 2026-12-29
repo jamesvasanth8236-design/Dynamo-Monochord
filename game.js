@@ -292,6 +292,40 @@
     },
   ];
 
+  // Persistent save state (localStorage)
+  const SAVE_KEY = 'dynamo_monochord_save_v1';
+  let highScores = {};   // { [levelIdx]: number }
+  let levelStars = {};   // { [levelIdx]: 1..3 }
+  let achievements = new Set();
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (Array.isArray(data.completed)) completedLevels = new Set(data.completed);
+      if (data.highScores && typeof data.highScores === 'object') highScores = data.highScores;
+      if (data.levelStars && typeof data.levelStars === 'object') levelStars = data.levelStars;
+      if (Array.isArray(data.achievements)) achievements = new Set(data.achievements);
+    } catch (_) {}
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(
+        SAVE_KEY,
+        JSON.stringify({
+          completed: Array.from(completedLevels),
+          highScores,
+          levelStars,
+          achievements: Array.from(achievements),
+        })
+      );
+    } catch (_) {}
+  }
+
+  loadProgress();
+
   // Game state
   let currentLevelIdx = 0;
   let completedLevels = new Set();
@@ -488,16 +522,32 @@
   function triggerWin() {
     mode = 'won';
     completedLevels.add(currentLevelIdx);
+
+    // Compute score & stars and persist bests
+    const lvl = LEVELS[currentLevelIdx];
+    const timeBonus = levelTimeLeft !== null ? Math.round(levelTimeLeft * 12) : 300;
+    const stringBonus = Math.max(0, (lvl.maxStrings - strings.length) * 200);
+    const score = 1000 + timeBonus + stringBonus;
+    const earnedStars = strings.length <= Math.max(1, lvl.maxStrings - 1) ? 3 : 2;
+    highScores[currentLevelIdx] = Math.max(highScores[currentLevelIdx] || 0, score);
+    levelStars[currentLevelIdx] = Math.max(levelStars[currentLevelIdx] || 0, earnedStars);
+
+    // Achievements
+    achievements.add('first_resonance');
+    if (completedLevels.size === LEVELS.length) achievements.add('all_cleared');
+    if (earnedStars === 3) achievements.add('master_tuner');
+    saveProgress();
+
     playChime([523.25, 659.25, 783.99, 1046.5]);
     spawnParticles(ball.x, ball.y, '#5eead4', 26, 220);
     renderLevelStrip();
 
     const isLast = currentLevelIdx === LEVELS.length - 1;
-    overlayEyebrow.textContent = isLast ? 'Master Harmonic' : 'Resonance Achieved';
+    overlayEyebrow.textContent = isLast ? 'Master Harmonic' : `Resonance Achieved · ${'★'.repeat(earnedStars)}`;
     overlayTitle.textContent = isLast ? 'All 5 Levels Cleared!' : `Level ${currentLevelIdx + 1} Complete!`;
     overlayDesc.textContent = isLast
-      ? 'You mastered every monochord puzzle.'
-      : `Cleared "${LEVELS[currentLevelIdx].name}" using ${strings.length} string${strings.length === 1 ? '' : 's'}.`;
+      ? `Score: ${score} · Best: ${highScores[currentLevelIdx]} · Achievements: ${achievements.size}`
+      : `Cleared "${lvl.name}" · Score: ${score} (Best: ${highScores[currentLevelIdx]})`;
     btnNextLevel.textContent = isLast ? 'Play Again' : 'Next Level';
     overlay.classList.remove('hidden');
   }
@@ -1566,8 +1616,8 @@
       const meta = LEVEL_META[idx] || { diff: 'Normal', desc: '' };
       const unlocked = idx === 0 || completedLevels.has(idx - 1) || completedLevels.has(idx);
       const done = completedLevels.has(idx);
-      const stars = done ? 3 : 0;
-      const best = done ? (idx + 1) * 1000 : 0;
+      const stars = levelStars[idx] || (done ? 1 : 0);
+      const best = highScores[idx] || 0;
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1664,6 +1714,10 @@
 
   btnResetProgress.addEventListener('click', () => {
     completedLevels.clear();
+    highScores = {};
+    levelStars = {};
+    achievements.clear();
+    try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
     renderLevelStrip();
     renderLevelsGrid();
     loadLevel(0, false);
