@@ -269,7 +269,9 @@
   let lastFrame = performance.now();
 
   // Interactive machinery controls state
-  let flywheelSpeed = 1.0; // adjusted with Q/E or mouse wheel
+  let flywheelAngle = 0;   // integrated rotational angle (rad)
+  let flywheelOmega = 0.8; // angular velocity (rad/s); negative = backspin
+  let flywheelSpeed = 1.0; // normalized display/multiplier
   let coilPower = 1.0;     // adjusted with [ / ] (scales bounce restitution)
   let bridgeOffset = 0;    // adjusted with Arrow keys (manual bridge nudge)
   let assemblyOffset = { x: 0, y: 0 }; // adjusted with WASD or Shift+drag
@@ -450,6 +452,12 @@
   }
 
   function stepPhysics(dt) {
+    // Realistic flywheel angular momentum & bearing friction
+    flywheelAngle += flywheelOmega * dt;
+    flywheelOmega *= Math.pow(0.86, dt); // gentle rotational damping
+    if (Math.abs(flywheelOmega) < 0.005) flywheelOmega = 0;
+    flywheelSpeed = flywheelOmega;
+
     // Update particles & string vibrations always
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
@@ -780,10 +788,10 @@
     ctx.fillStyle = 'rgba(245, 196, 105, 0.12)';
     ctx.fillRect(0, 28, WORLD_W, 2);
 
-    // Rotating flywheels in the turbine pit
-    drawFlywheel(170, 390, 96, t * 0.45 * flywheelSpeed);
-    drawFlywheel(505, 310, 128, -t * 0.32 * flywheelSpeed);
-    drawFlywheel(835, 420, 86, t * 0.58 * flywheelSpeed);
+    // Rotating flywheels in the turbine pit (driven by real angular momentum)
+    drawFlywheel(170, 390, 96, flywheelAngle * 0.6);
+    drawFlywheel(505, 310, 128, -flywheelAngle * 0.42);
+    drawFlywheel(835, 420, 86, flywheelAngle * 0.78);
 
     // Animated flywheel-coil monochord assembly (HUD-mounted machinery unit)
     drawMonochordAssembly(18, 42, t);
@@ -862,7 +870,7 @@
     ctx.stroke();
 
     // Mini rotating flywheel inside assembly
-    drawFlywheel(34, 34, 22, t * 1.6 * flywheelSpeed);
+    drawFlywheel(34, 34, 22, flywheelAngle * 1.4);
 
     // Dual magnetic coils (copper windings + pulsing field glow)
     const coilGlow = Math.min(1, Math.max(0.15, (coilPower - 0.5) * 0.9));
@@ -930,11 +938,12 @@
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Indicator label
-    ctx.fillStyle = 'rgba(238, 241, 247, 0.72)';
+    // Indicator label (live coil & flywheel RPM)
+    const rpm = Math.round((flywheelOmega * 60) / (Math.PI * 2));
+    ctx.fillStyle = 'rgba(238, 241, 247, 0.78)';
     ctx.font = '600 9px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('COIL', 194, 62);
+    ctx.fillText(`COIL · ${rpm} RPM`, 194, 62);
 
     ctx.restore();
   }
@@ -1418,10 +1427,10 @@
     loadLevel(next, false);
   });
 
-  // Mouse wheel rotates flywheels faster/slower
+  // Mouse wheel imparts flywheel rotational impulse (forward or backspin)
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    flywheelSpeed = Math.max(-3, Math.min(3, flywheelSpeed + (e.deltaY < 0 ? 0.25 : -0.25)));
+    flywheelOmega = Math.max(-10, Math.min(10, flywheelOmega + (e.deltaY < 0 ? 1.1 : -1.1)));
   }, { passive: false });
 
   // Keyboard shortcuts
@@ -1445,9 +1454,11 @@
     } else if (e.key === 'c' || e.key === 'C') {
       btnClear.click();
     } else if (e.key === 'q' || e.key === 'Q') {
-      flywheelSpeed = Math.max(-3, flywheelSpeed - 0.3);
+      flywheelOmega = Math.max(-10, flywheelOmega - 1.2); // backspin torque
     } else if (e.key === 'e' || e.key === 'E') {
-      flywheelSpeed = Math.min(3, flywheelSpeed + 0.3);
+      flywheelOmega = Math.min(10, flywheelOmega + 1.2);  // forward torque
+    } else if (e.key === 'x' || e.key === 'X') {
+      flywheelOmega *= 0.2; // brake flywheel
     } else if (e.key === '[') {
       coilPower = Math.max(0.6, coilPower - 0.1);
     } else if (e.key === ']') {
