@@ -594,12 +594,14 @@
     mode = 'won';
     completedLevels.add(currentLevelIdx);
 
-    // Compute score & stars and persist bests
+    // Compute score, accuracy, reward & stars and persist bests
     const lvl = LEVELS[currentLevelIdx];
     const timeBonus = levelTimeLeft !== null ? Math.round(levelTimeLeft * 12) : 300;
     const stringBonus = Math.max(0, (lvl.maxStrings - strings.length) * 200);
     const score = 1000 + timeBonus + stringBonus;
     const earnedStars = strings.length <= Math.max(1, lvl.maxStrings - 1) ? 3 : 2;
+    const accuracy = Math.min(100, Math.round(72 + (lvl.maxStrings - strings.length) * 14));
+    const reward = earnedStars === 3 ? 'Golden Resonator Badge' : 'Brass Tuning Emblem';
     highScores[currentLevelIdx] = Math.max(highScores[currentLevelIdx] || 0, score);
     levelStars[currentLevelIdx] = Math.max(levelStars[currentLevelIdx] || 0, earnedStars);
 
@@ -610,15 +612,20 @@
     saveProgress();
 
     playVictoryMusic();
-    spawnParticles(ball.x, ball.y, '#5eead4', 26, 220);
+    // Celebratory multi-color particle burst
+    spawnParticles(ball.x, ball.y, '#5eead4', 28, 250);
+    spawnParticles(ball.x, ball.y, '#f5c469', 24, 210);
+    spawnParticles(WORLD_W * 0.5, WORLD_H * 0.35, '#ffda8a', 26, 260);
     renderLevelStrip();
 
     const isLast = currentLevelIdx === LEVELS.length - 1;
-    overlayEyebrow.textContent = isLast ? 'Master Harmonic' : `Resonance Achieved · ${'★'.repeat(earnedStars)}`;
-    overlayTitle.textContent = isLast ? 'All 5 Levels Cleared!' : `Level ${currentLevelIdx + 1} Complete!`;
-    overlayDesc.textContent = isLast
-      ? `Score: ${score} · Best: ${highScores[currentLevelIdx]} · Achievements: ${achievements.size}`
-      : `Cleared "${lvl.name}" · Score: ${score} (Best: ${highScores[currentLevelIdx]})`;
+    overlayEyebrow.textContent = `CONGRATULATIONS · ${'★'.repeat(earnedStars)}${'☆'.repeat(3 - earnedStars)}`;
+    overlayTitle.textContent = isLast ? 'All 5 Levels Complete!' : `Level ${currentLevelIdx + 1} Cleared!`;
+    overlayDesc.innerHTML = `
+      <strong>${lvl.name}</strong> — Objectives Complete (${activeNodes.length}/${activeNodes.length} Nodes)<br>
+      Final Score: <strong>${score}</strong> (Best: ${highScores[currentLevelIdx]}) · Accuracy: <strong>${accuracy}%</strong><br>
+      Reward: <strong>${reward}</strong>
+    `;
     btnNextLevel.textContent = isLast ? 'Play Again' : 'Next Level';
     overlay.classList.remove('hidden');
   }
