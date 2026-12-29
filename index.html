@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dynamo Monochord — 2D Physics Puzzle</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="hud">
+      <div class="hud-left">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span class="brand-title">Dynamo Monochord</span>
+        </div>
+        <div class="level-badge" id="levelBadge">Level 1 / 5</div>
+      </div>
+
+      <div class="hud-center">
+        <div class="stat-pill" title="Remaining strings you can draw">
+          <span class="stat-label">Strings</span>
+          <span class="stat-value" id="stringsLeft">2</span>
+        </div>
+        <div class="stat-pill" id="nodesPill" title="Tuning nodes collected">
+          <span class="stat-label">Nodes</span>
+          <span class="stat-value" id="nodesCount">0 / 0</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button class="btn btn-primary" id="btnLaunch" title="Launch Orb (Space)">Launch</button>
+        <button class="btn" id="btnUndo" title="Undo last string (Z)">Undo</button>
+        <button class="btn" id="btnClear" title="Clear strings (C)">Clear</button>
+        <button class="btn" id="btnReset" title="Reset orb (R)">Reset</button>
+        <button class="btn btn-icon" id="btnSound" title="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="gameCanvas" aria-label="Dynamo Monochord physics puzzle canvas"></canvas>
+
+      <div class="hint-bar" id="hintBar">
+        Drag on the canvas to pluck &amp; draw a bouncy string, then press <strong>Launch</strong>.
+      </div>
+
+      <!-- Level Select Strip -->
+      <div class="level-strip" id="levelStrip" aria-label="Level selection"></div>
+
+      <!-- Victory / Overlay Modal -->
+      <div class="overlay hidden" id="overlay">
+        <div class="overlay-card">
+          <div class="overlay-eyebrow" id="overlayEyebrow">Resonance Achieved</div>
+          <h2 class="overlay-title" id="overlayTitle">Level Complete!</h2>
+          <p class="overlay-desc" id="overlayDesc">Clean harmonic path.</p>
+          <div class="overlay-actions">
+            <button class="btn" id="btnReplayLevel">Replay</button>
+            <button class="btn btn-primary" id="btnNextLevel">Next Level</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
