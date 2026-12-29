@@ -206,8 +206,13 @@
     },
     {
       name: 'Harmonic Gate',
-      hint: 'Collect the glowing Tuning Node first, then enter the Harmonic Core!',
-      maxStrings: 3,
+      hint: 'Dual Assemblies: Tune the 3:4 bridge ratio, use both synchronized assemblies, and collect the Tuning Node!',
+      maxStrings: 4,
+      dualAssemblies: true,
+      starterStrings: [
+        { x1: 110, y1: 310, x2: 270, y2: 365 },
+        { x1: 580, y1: 390, x2: 730, y2: 320 },
+      ],
       spawn: { x: 130, y: 150, r: 15 },
       launchVel: { x: 95, y: 0 },
       goal: { x: 850, y: 190, r: 34 },
@@ -216,7 +221,10 @@
         { x: 760, y: 245, w: 180, h: 22 },
       ],
       bumpers: [{ x: 360, y: 480, r: 28, bounce: 1.18 }],
-      movers: [],
+      movers: [
+        { x: 300, y: 210, w: 22, h: 86, axis: 'y', amp: 50, speed: 1.6, phase: 0 },
+        { x: 650, y: 210, w: 22, h: 86, axis: 'y', amp: 50, speed: 1.6, phase: Math.PI },
+      ],
       hazards: [],
       nodes: [{ x: 520, y: 170, r: 16 }],
     },
@@ -850,6 +858,9 @@
 
     // Animated flywheel-coil monochord assembly (HUD-mounted machinery unit)
     drawMonochordAssembly(18, 42, t);
+    if (LEVELS[currentLevelIdx].dualAssemblies) {
+      drawMonochordAssembly(WORLD_W - 286, 42, t);
+    }
 
     // Countdown timer badge (for timed levels like Level 2)
     if (levelTimeLeft !== null) {
