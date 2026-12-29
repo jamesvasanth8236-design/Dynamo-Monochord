@@ -181,8 +181,15 @@
     },
     {
       name: 'The Ricochet',
-      hint: 'Bank the orb over the central baffle using angled monochord strings.',
-      maxStrings: 3,
+      hint: '90s Limit: Bank off multiple strings, watch the fading core, and counter torque spikes!',
+      maxStrings: 4,
+      timeLimit: 90,
+      shiftingGoal: true,
+      fogBoost: true,
+      starterStrings: [
+        { x1: 110, y1: 300, x2: 280, y2: 350 },
+        { x1: 450, y1: 450, x2: 610, y2: 390 },
+      ],
       spawn: { x: 140, y: 140, r: 15 },
       launchVel: { x: 120, y: -30 },
       goal: { x: 840, y: 450, r: 34 },
@@ -191,7 +198,9 @@
         { x: 640, y: 240, w: 34, h: 360 },
       ],
       bumpers: [],
-      movers: [],
+      movers: [
+        { x: 510, y: 150, w: 24, h: 90, axis: 'y', amp: 55, speed: 1.4, phase: 0 },
+      ],
       hazards: [],
       nodes: [],
     },
@@ -282,12 +291,14 @@
   let assemblyOffset = { x: 0, y: 0 }; // adjusted with WASD or Shift+drag
   let spikeCooldown = 7.5; // seconds until next backspin torque spike
   let spikeWarningTimer = 0; // visual warning flash duration
+  let levelTimeLeft = null;  // countdown timer for timed levels
 
   function loadLevel(idx, keepStrings = false) {
     currentLevelIdx = idx;
     const lvl = LEVELS[idx];
     mode = 'build';
     simTime = 0;
+    levelTimeLeft = lvl.timeLimit || null;
     ball = {
       x: lvl.spawn.x + assemblyOffset.x,
       y: lvl.spawn.y + assemblyOffset.y,
@@ -489,6 +500,16 @@
       if (spikeCooldown <= 0) {
         triggerBackspinSpike();
         spikeCooldown = 7 + Math.random() * 5;
+      }
+    }
+
+    // Level countdown timer
+    if (levelTimeLeft !== null && (mode === 'build' || mode === 'run')) {
+      levelTimeLeft -= dt;
+      if (levelTimeLeft <= 0) {
+        levelTimeLeft = 0;
+        triggerLose('Time Up!');
+        return;
       }
     }
 
@@ -830,6 +851,26 @@
     // Animated flywheel-coil monochord assembly (HUD-mounted machinery unit)
     drawMonochordAssembly(18, 42, t);
 
+    // Countdown timer badge (for timed levels like Level 2)
+    if (levelTimeLeft !== null) {
+      const secs = Math.ceil(levelTimeLeft);
+      const low = secs <= 15;
+      ctx.save();
+      ctx.fillStyle = low ? 'rgba(248, 113, 113, 0.24)' : 'rgba(12, 16, 26, 0.78)';
+      ctx.strokeStyle = low ? '#f87171' : 'rgba(245, 196, 105, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(WORLD_W - 114, 18, 96, 30, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = low ? '#fecaca' : '#ffda8a';
+      ctx.font = '700 13px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`⏱ ${secs}s`, WORLD_W - 66, 33);
+      ctx.restore();
+    }
+
     // Backspin torque spike warning indicator
     if (spikeWarningTimer > 0) {
       const pulse = 0.55 + Math.sin(t * 22) * 0.45;
@@ -1150,10 +1191,14 @@
       ctx.restore();
     });
 
-    // Goal (Harmonic Core)
+    // Goal (Harmonic Core) with optional changing visibility
     const allCollected = activeNodes.every((n) => n.collected);
     const pulse = 1 + Math.sin(performance.now() * 0.005) * 0.07;
+    const goalAlpha = lvl.shiftingGoal
+      ? 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(nowSec * 1.8))
+      : 1;
     ctx.save();
+    ctx.globalAlpha = goalAlpha;
     ctx.beginPath();
     ctx.arc(lvl.goal.x, lvl.goal.y, lvl.goal.r * pulse, 0, Math.PI * 2);
     ctx.fillStyle = allCollected ? 'rgba(94, 234, 212, 0.16)' : 'rgba(148, 163, 184, 0.12)';
