@@ -1538,21 +1538,64 @@
     exitModal.classList.add('hidden');
   }
 
+  const LEVEL_META = [
+    { diff: 'Calm', desc: 'Guided practice with one assembly, a starter string, and no timer.' },
+    { diff: 'Easy', desc: 'Multiple strings, fading core, drifting fog, and a 90s timer.' },
+    { diff: 'Medium', desc: 'Two synchronized assemblies, separate bridges, and 3:4 ratio.' },
+    { diff: 'Hard', desc: 'Unstable flywheel, stronger torque spikes, 4:5 ratio, and 60s limit.' },
+    { diff: 'Master', desc: 'Interconnected finale with dual assemblies, spikes, and 3:5 ratio.' },
+  ];
+
+  function buildLevelPreviewSVG(lvl) {
+    const sx = 180 / WORLD_W;
+    const sy = 74 / WORLD_H;
+    const walls = lvl.walls
+      .map((w) => `<rect x="${(w.x * sx).toFixed(1)}" y="${(w.y * sy).toFixed(1)}" width="${(w.w * sx).toFixed(1)}" height="${(w.h * sy).toFixed(1)}" fill="#33415c" rx="1"/>`)
+      .join('');
+    const nodes = lvl.nodes
+      .map((n) => `<circle cx="${(n.x * sx).toFixed(1)}" cy="${(n.y * sy).toFixed(1)}" r="3" fill="#5eead4"/>`)
+      .join('');
+    const spawn = `<circle cx="${(lvl.spawn.x * sx).toFixed(1)}" cy="${(lvl.spawn.y * sy).toFixed(1)}" r="3.5" fill="#f5c469"/>`;
+    const goal = `<circle cx="${(lvl.goal.x * sx).toFixed(1)}" cy="${(lvl.goal.y * sy).toFixed(1)}" r="5" fill="none" stroke="#5eead4" stroke-width="1.8"/>`;
+    return `<svg class="level-preview" viewBox="0 0 180 74" preserveAspectRatio="xMidYMid meet">${walls}${nodes}${spawn}${goal}</svg>`;
+  }
+
   function renderLevelsGrid() {
     levelsGrid.innerHTML = '';
     LEVELS.forEach((lvl, idx) => {
+      const meta = LEVEL_META[idx] || { diff: 'Normal', desc: '' };
+      const unlocked = idx === 0 || completedLevels.has(idx - 1) || completedLevels.has(idx);
+      const done = completedLevels.has(idx);
+      const stars = done ? 3 : 0;
+      const best = done ? (idx + 1) * 1000 : 0;
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'level-card-btn';
-      if (completedLevels.has(idx)) btn.classList.add('completed');
-      btn.innerHTML = `<div class="level-card-num">${idx + 1}${completedLevels.has(idx) ? ' ✓' : ''}</div><div class="level-card-name">${lvl.name}</div>`;
-      btn.addEventListener('click', () => {
-        ensureAudio();
-        startMusicLoop();
-        loadLevel(idx, false);
-        levelsModal.classList.add('hidden');
-        mainMenu.classList.add('hidden');
-      });
+      if (done) btn.classList.add('completed');
+      if (!unlocked) btn.classList.add('locked');
+      btn.disabled = !unlocked;
+      btn.innerHTML = `
+        ${buildLevelPreviewSVG(lvl)}
+        <div class="level-card-head">
+          <span class="level-card-num">Level ${idx + 1} ${!unlocked ? '🔒' : done ? '✓' : ''}</span>
+          <span class="level-diff">${meta.diff}</span>
+        </div>
+        <div class="level-card-name">${lvl.name}</div>
+        <div class="level-card-desc">${meta.desc}</div>
+        <div class="level-card-meta">
+          <span class="level-stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>
+          <span>Best: ${best}</span>
+        </div>`;
+      if (unlocked) {
+        btn.addEventListener('click', () => {
+          ensureAudio();
+          startMusicLoop();
+          loadLevel(idx, false);
+          levelsModal.classList.add('hidden');
+          mainMenu.classList.add('hidden');
+        });
+      }
       levelsGrid.appendChild(btn);
     });
   }

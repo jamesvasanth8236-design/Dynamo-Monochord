@@ -438,39 +438,66 @@ html, body {
 }
 
 .modal-wide {
-  width: min(480px, 100%);
+  width: min(760px, calc(100% - 24px));
+  max-height: 86vh;
+  overflow-y: auto;
 }
 
 .levels-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
   margin: 14px 0 20px;
 }
 
 .level-card-btn {
   appearance: none;
-  padding: 12px 10px;
-  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
   color: var(--text);
   cursor: pointer;
-  text-align: center;
-  transition: all 0.15s ease;
+  text-align: left;
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
 }
 
-.level-card-btn:hover {
+.level-card-btn:hover:not(.locked) {
+  transform: translateY(-2px);
   border-color: var(--accent);
-  background: rgba(245, 196, 105, 0.1);
+  background: rgba(245, 196, 105, 0.09);
 }
 
 .level-card-btn.completed {
   border-color: rgba(94, 234, 212, 0.55);
 }
 
+.level-card-btn.locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.level-preview {
+  width: 100%;
+  height: 74px;
+  border-radius: 8px;
+  background: #0d121d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: block;
+}
+
+.level-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
 .level-card-num {
-  font-size: 1.15rem;
+  font-size: 0.92rem;
   font-weight: 800;
   color: var(--accent);
 }
@@ -479,10 +506,41 @@ html, body {
   color: var(--cyan);
 }
 
+.level-diff {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(245, 196, 105, 0.16);
+  color: var(--accent);
+}
+
 .level-card-name {
-  font-size: 0.76rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.level-card-desc {
+  font-size: 0.72rem;
   color: var(--muted);
-  margin-top: 3px;
+  line-height: 1.35;
+}
+
+.level-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.level-stars {
+  color: var(--accent);
+  letter-spacing: 1px;
 }
 
 .instructions-list {
