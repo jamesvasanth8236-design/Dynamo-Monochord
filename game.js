@@ -276,6 +276,8 @@
   let coilPower = 1.0;     // adjusted with [ / ] (scales bounce restitution)
   let bridgeOffset = 0;    // adjusted with Arrow keys (manual bridge nudge)
   let assemblyOffset = { x: 0, y: 0 }; // adjusted with WASD or Shift+drag
+  let spikeCooldown = 7.5; // seconds until next backspin torque spike
+  let spikeWarningTimer = 0; // visual warning flash duration
 
   function loadLevel(idx, keepStrings = false) {
     currentLevelIdx = idx;
@@ -424,6 +426,15 @@
     return true;
   }
 
+  function triggerBackspinSpike() {
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    flywheelOmega = Math.max(-10, Math.min(10, flywheelOmega - 6.5));
+    bridgeOffset = Math.max(-120, Math.min(120, bridgeOffset + dir * (28 + Math.random() * 18)));
+    spikeWarningTimer = 2.0;
+    playPluck(110, 0.16);
+    spawnParticles(52, 76, '#f87171', 14, 150);
+  }
+
   function triggerWin() {
     mode = 'won';
     completedLevels.add(currentLevelIdx);
@@ -458,6 +469,16 @@
     flywheelOmega *= Math.pow(0.86, dt); // gentle rotational damping
     if (Math.abs(flywheelOmega) < 0.005) flywheelOmega = 0;
     flywheelSpeed = flywheelOmega;
+
+    // Backspin torque spike warning countdown
+    if (spikeWarningTimer > 0) spikeWarningTimer = Math.max(0, spikeWarningTimer - dt);
+    if (mode === 'run') {
+      spikeCooldown -= dt;
+      if (spikeCooldown <= 0) {
+        triggerBackspinSpike();
+        spikeCooldown = 7 + Math.random() * 5;
+      }
+    }
 
     // Update particles & string vibrations always
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -796,6 +817,25 @@
 
     // Animated flywheel-coil monochord assembly (HUD-mounted machinery unit)
     drawMonochordAssembly(18, 42, t);
+
+    // Backspin torque spike warning indicator
+    if (spikeWarningTimer > 0) {
+      const pulse = 0.55 + Math.sin(t * 22) * 0.45;
+      ctx.save();
+      ctx.fillStyle = `rgba(248, 113, 113, ${0.22 * pulse})`;
+      ctx.strokeStyle = `rgba(248, 113, 113, ${0.85 * pulse})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(WORLD_W / 2 - 126, 18, 252, 32, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fecaca';
+      ctx.font = '700 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⚠ BACKSPIN TORQUE SPIKE!', WORLD_W / 2, 34);
+      ctx.restore();
+    }
 
     // Ambient background vibrating monochord strings across the pit
     for (let i = 0; i < 3; i++) {
@@ -1531,6 +1571,8 @@
       flywheelOmega = Math.min(10, flywheelOmega + 1.2);  // forward torque
     } else if (e.key === 'x' || e.key === 'X') {
       flywheelOmega *= 0.2; // brake flywheel
+    } else if (e.key === 't' || e.key === 'T') {
+      triggerBackspinSpike(); // manual test trigger for torque spike
     } else if (e.key === '[') {
       coilPower = Math.max(0.6, coilPower - 0.1);
     } else if (e.key === ']') {
