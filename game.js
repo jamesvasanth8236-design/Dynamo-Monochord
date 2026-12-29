@@ -661,10 +661,146 @@
     ctx.restore();
   }
 
+  function drawFlywheel(cx, cy, radius, angle) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+
+    // Outer rim
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(8, radius * 0.14);
+    ctx.strokeStyle = 'rgba(130, 102, 58, 0.24)';
+    ctx.stroke();
+
+    // Inner ring
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.72, 0, Math.PI * 2);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(245, 196, 105, 0.14)';
+    ctx.stroke();
+
+    // Spokes
+    const spokes = 6;
+    for (let i = 0; i < spokes; i++) {
+      const a = (i / spokes) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * radius * 0.96, Math.sin(a) * radius * 0.96);
+      ctx.lineWidth = Math.max(4, radius * 0.08);
+      ctx.strokeStyle = 'rgba(110, 88, 52, 0.24)';
+      ctx.stroke();
+    }
+
+    // Center hub
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.18, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(65, 56, 42, 0.55)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(245, 196, 105, 0.25)';
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawHydroPitAtmosphere(t) {
+    ctx.save();
+
+    // Vertical industrial machinery columns & riveted pipes
+    const cols = [60, 260, 500, 740, 940];
+    cols.forEach((cx, i) => {
+      const w = i % 2 === 0 ? 30 : 18;
+      ctx.fillStyle = 'rgba(28, 36, 52, 0.52)';
+      ctx.fillRect(cx - w / 2, 0, w, WORLD_H);
+      ctx.strokeStyle = 'rgba(245, 196, 105, 0.08)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - w / 2, 0, w, WORLD_H);
+      // Rivets
+      ctx.fillStyle = 'rgba(245, 196, 105, 0.12)';
+      for (let ry = 40; ry < WORLD_H; ry += 70) {
+        ctx.beginPath();
+        ctx.arc(cx, ry, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // Horizontal overhead conduit pipe
+    ctx.fillStyle = 'rgba(38, 48, 68, 0.5)';
+    ctx.fillRect(0, 26, WORLD_W, 14);
+    ctx.fillStyle = 'rgba(245, 196, 105, 0.12)';
+    ctx.fillRect(0, 28, WORLD_W, 2);
+
+    // Rotating flywheels in the turbine pit
+    drawFlywheel(170, 390, 96, t * 0.45);
+    drawFlywheel(505, 310, 128, -t * 0.32);
+    drawFlywheel(835, 420, 86, t * 0.58);
+
+    // Ambient background vibrating monochord strings across the pit
+    for (let i = 0; i < 3; i++) {
+      const yBase = 175 + i * 145;
+      ctx.beginPath();
+      for (let x = 0; x <= WORLD_W; x += 28) {
+        const env = Math.sin((x / WORLD_W) * Math.PI);
+        const y = yBase + Math.sin(t * (2.6 + i * 0.5) + x * 0.012) * 5 * env;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = 'rgba(245, 196, 105, 0.1)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // Flowing water channel at the bottom of the pit
+    const waterTop = WORLD_H - 58;
+    const wGrad = ctx.createLinearGradient(0, waterTop, 0, WORLD_H);
+    wGrad.addColorStop(0, 'rgba(34, 152, 168, 0.24)');
+    wGrad.addColorStop(1, 'rgba(10, 38, 56, 0.62)');
+    ctx.fillStyle = wGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, WORLD_H);
+    for (let x = 0; x <= WORLD_W; x += 24) {
+      const wy = waterTop + Math.sin(x * 0.02 + t * 2.8) * 5 + Math.cos(x * 0.045 - t * 1.9) * 3;
+      ctx.lineTo(x, wy);
+    }
+    ctx.lineTo(WORLD_W, WORLD_H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing water crest highlights
+    ctx.beginPath();
+    for (let x = 0; x <= WORLD_W; x += 24) {
+      const wy = waterTop + Math.sin(x * 0.02 + t * 2.8) * 5 + Math.cos(x * 0.045 - t * 1.9) * 3;
+      if (x === 0) ctx.moveTo(x, wy);
+      else ctx.lineTo(x, wy);
+    }
+    ctx.strokeStyle = 'rgba(94, 234, 212, 0.38)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Drifting fog banks
+    for (let i = 0; i < 5; i++) {
+      const fx = ((t * (18 + i * 6) + i * 260) % (WORLD_W + 420)) - 210;
+      const fy = WORLD_H - 65 - (i % 3) * 95 + Math.sin(t * 0.6 + i) * 14;
+      const rx = 180 + (i % 2) * 70;
+      const ry = 48 + (i % 3) * 14;
+      const fGrad = ctx.createRadialGradient(fx, fy, 10, fx, fy, rx);
+      fGrad.addColorStop(0, 'rgba(180, 215, 225, 0.09)');
+      fGrad.addColorStop(1, 'rgba(180, 215, 225, 0)');
+      ctx.fillStyle = fGrad;
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
   function render() {
     resizeCanvas();
     const scaleX = canvas.width / WORLD_W;
     const scaleY = canvas.height / WORLD_H;
+    const nowSec = performance.now() * 0.001;
 
     ctx.save();
     ctx.scale(scaleX, scaleY);
@@ -677,6 +813,7 @@
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
     drawGrid();
+    drawHydroPitAtmosphere(nowSec);
 
     const lvl = LEVELS[currentLevelIdx];
 
@@ -693,16 +830,42 @@
       ctx.restore();
     });
 
-    // Moving damper bars
+    // Movable bridges (hydraulic rails + riveted brass/steel decks)
     lvl.movers.forEach((m) => {
       const r = getMoverRect(m, simTime);
       ctx.save();
+      // Guide rail behind the movable bridge
+      ctx.strokeStyle = 'rgba(245, 196, 105, 0.22)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      if (m.axis === 'y') {
+        const cx = m.x + m.w / 2;
+        ctx.moveTo(cx, m.y - m.amp);
+        ctx.lineTo(cx, m.y + m.h + m.amp);
+      } else {
+        const cy = m.y + m.h / 2;
+        ctx.moveTo(m.x - m.amp, cy);
+        ctx.lineTo(m.x + m.w + m.amp, cy);
+      }
+      ctx.stroke();
+
+      // Bridge body
       ctx.fillStyle = '#33415c';
       ctx.strokeStyle = '#f5c469';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.roundRect(r.x, r.y, r.w, r.h, 6);
       ctx.fill();
+      ctx.stroke();
+
+      // Cross-truss details
+      ctx.strokeStyle = 'rgba(245, 196, 105, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(r.x + 5, r.y + 10);
+      ctx.lineTo(r.x + r.w - 5, r.y + r.h - 10);
+      ctx.moveTo(r.x + r.w - 5, r.y + 10);
+      ctx.lineTo(r.x + 5, r.y + r.h - 10);
       ctx.stroke();
       ctx.restore();
     });
