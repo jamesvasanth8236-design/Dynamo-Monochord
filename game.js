@@ -161,8 +161,12 @@
   const LEVELS = [
     {
       name: 'First Resonance',
-      hint: 'Drag to draw a bouncy string under the drop path to bounce the orb into the goal.',
-      maxStrings: 2,
+      hint: 'Practice Mode (Calm · Unlimited Time): Drag the bridge divider to 1:2, adjust the brass string pegs, and press Launch!',
+      maxStrings: 3,
+      calm: true,
+      starterStrings: [
+        { x1: 120, y1: 350, x2: 330, y2: 390 },
+      ],
       spawn: { x: 170, y: 120, r: 15 },
       launchVel: { x: 0, y: 0 },
       goal: { x: 810, y: 310, r: 34 },
@@ -292,7 +296,15 @@
       vy: lvl.launchVel.y,
     };
     if (!keepStrings) {
-      strings = [];
+      strings = (lvl.starterStrings || []).map((s) => ({
+        x1: s.x1,
+        y1: s.y1,
+        x2: s.x2,
+        y2: s.y2,
+        vib: 0,
+        vibPhase: 0,
+        glow: 0,
+      }));
       bridgeOffset = 0;
       assemblyOffset = { x: 0, y: 0 };
       ball.x = lvl.spawn.x;
@@ -470,9 +482,9 @@
     if (Math.abs(flywheelOmega) < 0.005) flywheelOmega = 0;
     flywheelSpeed = flywheelOmega;
 
-    // Backspin torque spike warning countdown
+    // Backspin torque spike warning countdown (disabled on calm practice levels)
     if (spikeWarningTimer > 0) spikeWarningTimer = Math.max(0, spikeWarningTimer - dt);
-    if (mode === 'run') {
+    if (mode === 'run' && !LEVELS[currentLevelIdx].calm) {
       spikeCooldown -= dt;
       if (spikeCooldown <= 0) {
         triggerBackspinSpike();
