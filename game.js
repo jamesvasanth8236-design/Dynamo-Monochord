@@ -21,10 +21,15 @@
   const levelStrip = document.getElementById('levelStrip');
 
   const btnMenu = document.getElementById('btnMenu');
+  const btnPause = document.getElementById('btnPause');
   const btnLaunch = document.getElementById('btnLaunch');
+  const btnSpinFlywheel = document.getElementById('btnSpinFlywheel');
+  const btnResetBridge = document.getElementById('btnResetBridge');
+  const btnNextHud = document.getElementById('btnNextHud');
   const btnUndo = document.getElementById('btnUndo');
   const btnClear = document.getElementById('btnClear');
   const btnReset = document.getElementById('btnReset');
+  const btnMusicHud = document.getElementById('btnMusicHud');
   const btnSound = document.getElementById('btnSound');
 
   const overlay = document.getElementById('overlay');
@@ -406,6 +411,7 @@
   let draggingEndpoint = null; // { stringIdx, end: 1 | 2 }
   let draggingBridge = false;  // direct drag of the monochord assembly bridge divider
   let lastFrame = performance.now();
+  let isPaused = false;
 
   // Interactive machinery controls state
   let flywheelAngle = 0;   // integrated rotational angle (rad)
@@ -629,6 +635,7 @@
   }
 
   function stepPhysics(dt) {
+    if (isPaused) return;
     // Realistic flywheel angular momentum & bearing friction
     if (LEVELS[currentLevelIdx].unstableFlywheel && mode === 'run') {
       flywheelOmega += Math.sin(simTime * 5.2) * 0.12;
@@ -1744,6 +1751,35 @@
   btnSound.addEventListener('click', () => {
     soundEnabled = !soundEnabled;
     if (soundEnabled) ensureAudio();
+    syncAudioUI();
+  });
+
+  btnPause.addEventListener('click', () => {
+    isPaused = !isPaused;
+    btnPause.textContent = isPaused ? 'Resume' : 'Pause';
+  });
+
+  btnSpinFlywheel.addEventListener('click', () => {
+    flywheelOmega = Math.max(-10, Math.min(10, flywheelOmega + 2.2));
+    playFlywheelClick();
+  });
+
+  btnResetBridge.addEventListener('click', () => {
+    bridgeOffset = 0;
+    playBridgeSlide();
+  });
+
+  btnNextHud.addEventListener('click', () => {
+    loadLevel((currentLevelIdx + 1) % LEVELS.length, false);
+  });
+
+  btnMusicHud.addEventListener('click', () => {
+    musicEnabled = !musicEnabled;
+    if (musicEnabled) {
+      ensureAudio();
+      startMusicLoop();
+    }
+    btnMusicHud.style.opacity = musicEnabled ? '1' : '0.45';
     syncAudioUI();
   });
 
