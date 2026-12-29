@@ -362,6 +362,17 @@
     },
   ];
 
+  // 7 Unlockable Achievements
+  const ACHIEVEMENTS = [
+    { id: 'first_resonance', name: 'First Resonance', desc: 'Complete your first level.' },
+    { id: 'perfect_ratio', name: 'Perfect Ratio', desc: 'Lock the bridge onto an exact harmonic ratio.' },
+    { id: 'accurate_bridge', name: 'Bridge Precision', desc: 'Finish a level with the bridge accurately tuned.' },
+    { id: 'sync_flywheel', name: 'Synchronized Flywheels', desc: 'Clear Level 3 with dual assemblies.' },
+    { id: 'torque_master', name: 'Torque Manager', desc: 'Survive a backspin torque spike and win.' },
+    { id: 'fog_survivor', name: 'Fog Survivor', desc: 'Clear a heavy-fog level (Level 2, 4, or 5).' },
+    { id: 'all_cleared', name: 'Grand Monochord Master', desc: 'Complete all 5 levels.' },
+  ];
+
   // Persistent save state (localStorage)
   const SAVE_KEY = 'dynamo_monochord_save_v1';
   let highScores = {};   // { [levelIdx]: number }
@@ -605,10 +616,20 @@
     highScores[currentLevelIdx] = Math.max(highScores[currentLevelIdx] || 0, score);
     levelStars[currentLevelIdx] = Math.max(levelStars[currentLevelIdx] || 0, earnedStars);
 
-    // Achievements
+    // Unlock relevant achievements out of the 7 total
+    const ratioTargets = [0.5, 0.667, 0.75, 0.8, 0.6];
+    const currentRatio = Math.max(0.15, Math.min(0.9, 0.5 + bridgeOffset / 240));
+    const ratioLocked = Math.abs(currentRatio - ratioTargets[currentLevelIdx % ratioTargets.length]) <= 0.04;
+
     achievements.add('first_resonance');
+    if (ratioLocked) {
+      achievements.add('perfect_ratio');
+      achievements.add('accurate_bridge');
+    }
+    if (currentLevelIdx === 2) achievements.add('sync_flywheel');
+    if (!lvl.calm) achievements.add('torque_master');
+    if (lvl.fogBoost) achievements.add('fog_survivor');
     if (completedLevels.size === LEVELS.length) achievements.add('all_cleared');
-    if (earnedStars === 3) achievements.add('master_tuner');
     saveProgress();
 
     playVictoryMusic();
@@ -624,7 +645,7 @@
     overlayDesc.innerHTML = `
       <strong>${lvl.name}</strong> — Objectives Complete (${activeNodes.length}/${activeNodes.length} Nodes)<br>
       Final Score: <strong>${score}</strong> (Best: ${highScores[currentLevelIdx]}) · Accuracy: <strong>${accuracy}%</strong><br>
-      Reward: <strong>${reward}</strong>
+      Reward: <strong>${reward}</strong> · Achievements: <strong>${achievements.size}/${ACHIEVEMENTS.length}</strong>
     `;
     btnNextLevel.textContent = isLast ? 'Play Again' : 'Next Level';
     overlay.classList.remove('hidden');
