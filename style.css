@@ -141,6 +141,32 @@ html, body {
   font-size: 0.95rem;
 }
 
+.telemetry-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 5px 14px;
+  background: rgba(11, 15, 24, 0.9);
+  border-bottom: 1px solid rgba(245, 196, 105, 0.16);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  z-index: 9;
+}
+
+.t-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+
+.t-item strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .stage-wrap {
   position: relative;
   flex: 1;
@@ -610,7 +636,33 @@ html, body {
     padding: 6px 10px;
     font-size: 0.78rem;
   }
-  .stage-wrap {
+  .telemetry-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 5px 14px;
+  background: rgba(11, 15, 24, 0.9);
+  border-bottom: 1px solid rgba(245, 196, 105, 0.16);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  z-index: 9;
+}
+
+.t-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+
+.t-item strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.stage-wrap {
     padding: 8px 8px 54px;
   }
   .hint-bar {

@@ -1586,10 +1586,46 @@
     ctx.restore();
   }
 
+  const tLevel = document.getElementById('tLevel');
+  const tScore = document.getElementById('tScore');
+  const tTime = document.getElementById('tTime');
+  const tRpm = document.getElementById('tRpm');
+  const tFreq = document.getElementById('tFreq');
+  const tBridge = document.getElementById('tBridge');
+  const tRatio = document.getElementById('tRatio');
+  const tTorque = document.getElementById('tTorque');
+  const tObj = document.getElementById('tObj');
+
+  function updateTelemetry() {
+    if (!tLevel) return;
+    const lvl = LEVELS[currentLevelIdx];
+    const rpm = Math.round((flywheelOmega * 60) / (Math.PI * 2));
+    const currentRatio = Math.max(0.15, Math.min(0.9, 0.5 + bridgeOffset / 240));
+    const torquePct = Math.round((Math.abs(flywheelOmega) / 10) * 100);
+    let freqText = '-- Hz';
+    if (strings.length > 0) {
+      const s = strings[strings.length - 1];
+      const len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+      const hz = Math.round(Math.max(120, Math.min(720, (740 - len * 1.45) * (0.75 + coilPower * 0.25))));
+      freqText = `${hz} Hz`;
+    }
+    const collected = activeNodes.filter((n) => n.collected).length;
+    tLevel.textContent = `${currentLevelIdx + 1}/${LEVELS.length}`;
+    tScore.textContent = String(highScores[currentLevelIdx] || 0);
+    tTime.textContent = levelTimeLeft !== null ? `${Math.ceil(levelTimeLeft)}s` : '∞';
+    tRpm.textContent = `${rpm} RPM`;
+    tFreq.textContent = freqText;
+    tBridge.textContent = `${Math.round(bridgeOffset)}`;
+    tRatio.textContent = currentRatio.toFixed(2);
+    tTorque.textContent = `${torquePct}%`;
+    tObj.textContent = `${collected}/${activeNodes.length}`;
+  }
+
   function loop(now) {
     const dt = Math.min(0.033, (now - lastFrame) / 1000);
     lastFrame = now;
     stepPhysics(dt);
+    updateTelemetry();
     render();
     requestAnimationFrame(loop);
   }
