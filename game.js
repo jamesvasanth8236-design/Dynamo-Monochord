@@ -267,20 +267,30 @@
   let dragEnd = null;
   let lastFrame = performance.now();
 
+  // Interactive machinery controls state
+  let flywheelSpeed = 1.0; // adjusted with Q/E or mouse wheel
+  let coilPower = 1.0;     // adjusted with [ / ] (scales bounce restitution)
+  let bridgeOffset = 0;    // adjusted with Arrow keys (manual bridge nudge)
+  let assemblyOffset = { x: 0, y: 0 }; // adjusted with WASD or Shift+drag
+
   function loadLevel(idx, keepStrings = false) {
     currentLevelIdx = idx;
     const lvl = LEVELS[idx];
     mode = 'build';
     simTime = 0;
     ball = {
-      x: lvl.spawn.x,
-      y: lvl.spawn.y,
+      x: lvl.spawn.x + assemblyOffset.x,
+      y: lvl.spawn.y + assemblyOffset.y,
       r: lvl.spawn.r,
       vx: lvl.launchVel.x,
       vy: lvl.launchVel.y,
     };
     if (!keepStrings) {
       strings = [];
+      bridgeOffset = 0;
+      assemblyOffset = { x: 0, y: 0 };
+      ball.x = lvl.spawn.x;
+      ball.y = lvl.spawn.y;
     } else {
       strings.forEach((s) => {
         s.vib = 0;
@@ -344,7 +354,7 @@
   }
 
   function getMoverRect(m, t) {
-    const offset = Math.sin(t * m.speed + m.phase) * m.amp;
+    const offset = Math.sin(t * m.speed + m.phase) * m.amp + bridgeOffset;
     return {
       x: m.axis === 'x' ? m.x + offset : m.x,
       y: m.axis === 'y' ? m.y + offset : m.y,
@@ -491,7 +501,7 @@
 
       // Drawn monochord strings
       for (const s of strings) {
-        const impact = collideCircleSegment(ball, s.x1, s.y1, s.x2, s.y2, 1.04);
+        const impact = collideCircleSegment(ball, s.x1, s.y1, s.x2, s.y2, 1.04 * coilPower);
         if (impact) {
           const len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
           const freq = Math.max(180, Math.min(680, 720 - len * 1.4));
@@ -732,9 +742,9 @@
     ctx.fillRect(0, 28, WORLD_W, 2);
 
     // Rotating flywheels in the turbine pit
-    drawFlywheel(170, 390, 96, t * 0.45);
-    drawFlywheel(505, 310, 128, -t * 0.32);
-    drawFlywheel(835, 420, 86, t * 0.58);
+    drawFlywheel(170, 390, 96, t * 0.45 * flywheelSpeed);
+    drawFlywheel(505, 310, 128, -t * 0.32 * flywheelSpeed);
+    drawFlywheel(835, 420, 86, t * 0.58 * flywheelSpeed);
 
     // Ambient background vibrating monochord strings across the pit
     for (let i = 0; i < 3; i++) {
@@ -1234,6 +1244,12 @@
     loadLevel(next, false);
   });
 
+  // Mouse wheel rotates flywheels faster/slower
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    flywheelSpeed = Math.max(-3, Math.min(3, flywheelSpeed + (e.deltaY < 0 ? 0.25 : -0.25)));
+  }, { passive: false });
+
   // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
@@ -1254,6 +1270,35 @@
       btnUndo.click();
     } else if (e.key === 'c' || e.key === 'C') {
       btnClear.click();
+    } else if (e.key === 'q' || e.key === 'Q') {
+      flywheelSpeed = Math.max(-3, flywheelSpeed - 0.3);
+    } else if (e.key === 'e' || e.key === 'E') {
+      flywheelSpeed = Math.min(3, flywheelSpeed + 0.3);
+    } else if (e.key === '[') {
+      coilPower = Math.max(0.6, coilPower - 0.1);
+    } else if (e.key === ']') {
+      coilPower = Math.min(1.5, coilPower + 0.1);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      bridgeOffset = Math.max(-120, bridgeOffset - 12);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      bridgeOffset = Math.min(120, bridgeOffset + 12);
+    } else if (e.key === 'p' || e.key === 'P') {
+      strings.forEach((s) => {
+        s.vib = 14;
+        s.glow = 1;
+      });
+      if (strings.length > 0) playPluck(329.63, 0.14);
+    } else if (mode === 'build' && ['w', 'a', 's', 'd', 'W', 'A', 'S', 'D'].includes(e.key)) {
+      const k = e.key.toLowerCase();
+      if (k === 'w') assemblyOffset.y = Math.max(-80, assemblyOffset.y - 10);
+      if (k === 's') assemblyOffset.y = Math.min(80, assemblyOffset.y + 10);
+      if (k === 'a') assemblyOffset.x = Math.max(-80, assemblyOffset.x - 10);
+      if (k === 'd') assemblyOffset.x = Math.min(80, assemblyOffset.x + 10);
+      const lvl = LEVELS[currentLevelIdx];
+      ball.x = lvl.spawn.x + assemblyOffset.x;
+      ball.y = lvl.spawn.y + assemblyOffset.y;
     }
   });
 
