@@ -192,6 +192,36 @@
     playPluck(120, 0.1);
   }
 
+  function playTone(freq, dur, type = 'sine', vol = 0.08) {
+    if (!soundEnabled) return;
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol * sfxVolume, now);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  function playBridgeSlide() { playTone(210, 0.06, 'triangle', 0.06); }
+  function playCoilTune() { playTone(480 * coilPower, 0.09, 'sine', 0.07); }
+  function playFlywheelClick() { playTone(95 + Math.abs(flywheelOmega) * 14, 0.07, 'square', 0.035); }
+  function playButtonClick() { playTone(620, 0.05, 'triangle', 0.05); }
+  function playFogWarning() { playTone(185, 0.45, 'sine', 0.06); }
+
+  // Crisp button click SFX across all UI buttons
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest('button')) {
+      playButtonClick();
+    }
+  });
+
   // 5 Playable Levels
   const LEVELS = [
     {
@@ -1791,6 +1821,7 @@
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     flywheelOmega = Math.max(-10, Math.min(10, flywheelOmega + (e.deltaY < 0 ? 1.1 : -1.1)));
+    playFlywheelClick();
   }, { passive: false });
 
   // Keyboard shortcuts
@@ -1815,22 +1846,29 @@
       btnClear.click();
     } else if (e.key === 'q' || e.key === 'Q') {
       flywheelOmega = Math.max(-10, flywheelOmega - 1.2); // backspin torque
+      playFlywheelClick();
     } else if (e.key === 'e' || e.key === 'E') {
       flywheelOmega = Math.min(10, flywheelOmega + 1.2);  // forward torque
+      playFlywheelClick();
     } else if (e.key === 'x' || e.key === 'X') {
       flywheelOmega *= 0.2; // brake flywheel
+      playHit();
     } else if (e.key === 't' || e.key === 'T') {
       triggerBackspinSpike(); // manual test trigger for torque spike
     } else if (e.key === '[') {
       coilPower = Math.max(0.6, coilPower - 0.1);
+      playCoilTune();
     } else if (e.key === ']') {
       coilPower = Math.min(1.5, coilPower + 0.1);
+      playCoilTune();
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
       e.preventDefault();
       bridgeOffset = Math.max(-120, bridgeOffset - 12);
+      playBridgeSlide();
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
       e.preventDefault();
       bridgeOffset = Math.min(120, bridgeOffset + 12);
+      playBridgeSlide();
     } else if (e.key === 'p' || e.key === 'P') {
       strings.forEach((s) => {
         s.vib = 14;
