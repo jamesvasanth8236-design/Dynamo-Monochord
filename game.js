@@ -896,7 +896,21 @@
     ctx.restore();
   }
 
+  const ENVIRONMENTS = [
+    // Level 1: Calm Turbine Hall
+    { bgTop: '#182438', bgBot: '#0d1320', waterTop: 'rgba(56, 189, 208, 0.22)', waterBot: 'rgba(12, 46, 68, 0.56)', crest: 'rgba(94, 234, 212, 0.34)', fogAlpha: 0.06, fogSpeed: 12, waveAmp: 3, waveSpeed: 2.0 },
+    // Level 2: Spillway Conduit
+    { bgTop: '#142b2e', bgBot: '#0a161a', waterTop: 'rgba(45, 212, 191, 0.26)', waterBot: 'rgba(10, 52, 54, 0.62)', crest: 'rgba(110, 231, 183, 0.44)', fogAlpha: 0.1, fogSpeed: 22, waveAmp: 5.5, waveSpeed: 3.1 },
+    // Level 3: Twin Dynamo Chamber
+    { bgTop: '#2a221c', bgBot: '#121014', waterTop: 'rgba(34, 152, 168, 0.24)', waterBot: 'rgba(12, 34, 48, 0.62)', crest: 'rgba(245, 196, 105, 0.42)', fogAlpha: 0.09, fogSpeed: 18, waveAmp: 4.5, waveSpeed: 2.6 },
+    // Level 4: Overdrive Cavern
+    { bgTop: '#2b1920', bgBot: '#110b10', waterTop: 'rgba(248, 113, 113, 0.18)', waterBot: 'rgba(28, 18, 36, 0.68)', crest: 'rgba(251, 191, 36, 0.46)', fogAlpha: 0.14, fogSpeed: 34, waveAmp: 7, waveSpeed: 4.2 },
+    // Level 5: Grand Core Pit
+    { bgTop: '#171c3a', bgBot: '#080b16', waterTop: 'rgba(94, 234, 212, 0.28)', waterBot: 'rgba(14, 24, 58, 0.72)', crest: 'rgba(125, 211, 252, 0.52)', fogAlpha: 0.16, fogSpeed: 28, waveAmp: 8, waveSpeed: 4.8 },
+  ];
+
   function drawHydroPitAtmosphere(t) {
+    const env = ENVIRONMENTS[currentLevelIdx % ENVIRONMENTS.length];
     ctx.save();
 
     // Vertical industrial machinery columns & riveted pipes
@@ -1002,13 +1016,13 @@
     // Flowing water channel at the bottom of the pit
     const waterTop = WORLD_H - 58;
     const wGrad = ctx.createLinearGradient(0, waterTop, 0, WORLD_H);
-    wGrad.addColorStop(0, 'rgba(34, 152, 168, 0.24)');
-    wGrad.addColorStop(1, 'rgba(10, 38, 56, 0.62)');
+    wGrad.addColorStop(0, env.waterTop);
+    wGrad.addColorStop(1, env.waterBot);
     ctx.fillStyle = wGrad;
     ctx.beginPath();
     ctx.moveTo(0, WORLD_H);
     for (let x = 0; x <= WORLD_W; x += 24) {
-      const wy = waterTop + Math.sin(x * 0.02 + t * 2.8) * 5 + Math.cos(x * 0.045 - t * 1.9) * 3;
+      const wy = waterTop + Math.sin(x * 0.02 + t * env.waveSpeed) * env.waveAmp + Math.cos(x * 0.045 - t * 1.9) * (env.waveAmp * 0.5);
       ctx.lineTo(x, wy);
     }
     ctx.lineTo(WORLD_W, WORLD_H);
@@ -1018,23 +1032,23 @@
     // Glowing water crest highlights
     ctx.beginPath();
     for (let x = 0; x <= WORLD_W; x += 24) {
-      const wy = waterTop + Math.sin(x * 0.02 + t * 2.8) * 5 + Math.cos(x * 0.045 - t * 1.9) * 3;
+      const wy = waterTop + Math.sin(x * 0.02 + t * env.waveSpeed) * env.waveAmp + Math.cos(x * 0.045 - t * 1.9) * (env.waveAmp * 0.5);
       if (x === 0) ctx.moveTo(x, wy);
       else ctx.lineTo(x, wy);
     }
-    ctx.strokeStyle = 'rgba(94, 234, 212, 0.38)';
+    ctx.strokeStyle = env.crest;
     ctx.lineWidth = 2;
     ctx.stroke();
 
     // Drifting fog banks
-    for (let i = 0; i < 5; i++) {
-      const fx = ((t * (18 + i * 6) + i * 260) % (WORLD_W + 420)) - 210;
+    for (let i = 0; i < 6; i++) {
+      const fx = ((t * (env.fogSpeed + i * 6) + i * 240) % (WORLD_W + 420)) - 210;
       const fy = WORLD_H - 65 - (i % 3) * 95 + Math.sin(t * 0.6 + i) * 14;
       const rx = 180 + (i % 2) * 70;
       const ry = 48 + (i % 3) * 14;
       const fGrad = ctx.createRadialGradient(fx, fy, 10, fx, fy, rx);
-      fGrad.addColorStop(0, 'rgba(180, 215, 225, 0.09)');
-      fGrad.addColorStop(1, 'rgba(180, 215, 225, 0)');
+      fGrad.addColorStop(0, `rgba(190, 220, 232, ${env.fogAlpha})`);
+      fGrad.addColorStop(1, 'rgba(190, 220, 232, 0)');
       ctx.fillStyle = fGrad;
       ctx.beginPath();
       ctx.ellipse(fx, fy, rx, ry, 0, 0, Math.PI * 2);
@@ -1185,10 +1199,11 @@
     ctx.save();
     ctx.scale(scaleX, scaleY);
 
-    // Background gradient
+    // Background gradient per level environment
+    const env = ENVIRONMENTS[currentLevelIdx % ENVIRONMENTS.length];
     const bgGrad = ctx.createRadialGradient(WORLD_W * 0.5, WORLD_H * 0.25, 40, WORLD_W * 0.5, WORLD_H * 0.5, 650);
-    bgGrad.addColorStop(0, '#182033');
-    bgGrad.addColorStop(1, '#0d111b');
+    bgGrad.addColorStop(0, env.bgTop);
+    bgGrad.addColorStop(1, env.bgBot);
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
