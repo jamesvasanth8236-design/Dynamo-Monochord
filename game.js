@@ -633,10 +633,16 @@
   function triggerLose(reason) {
     mode = 'lost';
     playDefeatMusic();
-    spawnParticles(ball.x, ball.y, '#f87171', 20, 180);
-    overlayEyebrow.textContent = 'Out of Tune';
+    spawnParticles(ball.x, ball.y, '#f87171', 22, 190);
+    const collected = activeNodes.filter((n) => n.collected).length;
+    const currentRatio = Math.max(0.15, Math.min(0.9, 0.5 + bridgeOffset / 240));
+    const timeText = levelTimeLeft !== null ? `${Math.ceil(levelTimeLeft)}s` : '∞';
+    overlayEyebrow.textContent = 'GAME OVER';
     overlayTitle.textContent = reason;
-    overlayDesc.textContent = 'Adjust your strings and launch again.';
+    overlayDesc.innerHTML = `
+      Objectives: <strong>${collected}/${activeNodes.length}</strong> Nodes · Remaining Time: <strong>${timeText}</strong><br>
+      Achieved Ratio: <strong>${currentRatio.toFixed(2)}</strong> · Best Score: <strong>${highScores[currentLevelIdx] || 0}</strong>
+    `;
     btnNextLevel.textContent = 'Try Again';
     overlay.classList.remove('hidden');
   }
