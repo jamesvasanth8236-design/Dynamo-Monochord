@@ -746,6 +746,9 @@
     drawFlywheel(505, 310, 128, -t * 0.32 * flywheelSpeed);
     drawFlywheel(835, 420, 86, t * 0.58 * flywheelSpeed);
 
+    // Animated flywheel-coil monochord assembly (HUD-mounted machinery unit)
+    drawMonochordAssembly(18, 42, t);
+
     // Ambient background vibrating monochord strings across the pit
     for (let i = 0; i < 3; i++) {
       const yBase = 175 + i * 145;
@@ -802,6 +805,97 @@
       ctx.ellipse(fx, fy, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    ctx.restore();
+  }
+
+  function drawMonochordAssembly(x, y, t) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Chassis baseplate
+    ctx.fillStyle = 'rgba(20, 26, 40, 0.72)';
+    ctx.strokeStyle = 'rgba(245, 196, 105, 0.28)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, 232, 68, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Mini rotating flywheel inside assembly
+    drawFlywheel(34, 34, 22, t * 1.6 * flywheelSpeed);
+
+    // Dual magnetic coils (copper windings + pulsing field glow)
+    const coilGlow = Math.min(1, Math.max(0.15, (coilPower - 0.5) * 0.9));
+    [82, 134].forEach((cx) => {
+      ctx.save();
+      ctx.fillStyle = `rgba(94, 234, 212, ${coilGlow * 0.18})`;
+      ctx.beginPath();
+      ctx.arc(cx, 34, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#9c5a2c';
+      ctx.strokeStyle = '#f5c469';
+      ctx.lineWidth = 1;
+      ctx.fillRect(cx - 8, 22, 16, 24);
+      ctx.strokeRect(cx - 8, 22, 16, 24);
+      // Winding lines
+      ctx.strokeStyle = 'rgba(255, 224, 170, 0.45)';
+      for (let wy = 26; wy <= 42; wy += 4) {
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, wy);
+        ctx.lineTo(cx + 8, wy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    // Movable bridge supports
+    const bShift = Math.max(-14, Math.min(14, bridgeOffset * 0.12));
+    const b1 = 68 + bShift * 0.5;
+    const b2 = 148 + bShift * 0.5;
+    [b1, b2].forEach((bx) => {
+      ctx.fillStyle = '#3c4a66';
+      ctx.strokeStyle = '#f5c469';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(bx - 5, 52);
+      ctx.lineTo(bx, 34);
+      ctx.lineTo(bx + 5, 52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Vibrating assembly string between movable bridges
+    ctx.beginPath();
+    ctx.moveTo(b1, 34);
+    const vib = Math.sin(t * 16) * (2.2 * coilPower);
+    ctx.quadraticCurveTo((b1 + b2) / 2, 34 + vib, b2, 34);
+    ctx.strokeStyle = '#ffda8a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Mechanical analog indicator dial (Coil Power)
+    ctx.beginPath();
+    ctx.arc(194, 34, 19, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(12, 16, 26, 0.9)';
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = 'rgba(245, 196, 105, 0.45)';
+    ctx.stroke();
+    const dialAngle = Math.PI * 0.8 + ((coilPower - 0.6) / 0.9) * Math.PI * 1.4;
+    ctx.beginPath();
+    ctx.moveTo(194, 34);
+    ctx.lineTo(194 + Math.cos(dialAngle) * 14, 34 + Math.sin(dialAngle) * 14);
+    ctx.strokeStyle = '#5eead4';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Indicator label
+    ctx.fillStyle = 'rgba(238, 241, 247, 0.72)';
+    ctx.font = '600 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('COIL', 194, 62);
 
     ctx.restore();
   }
