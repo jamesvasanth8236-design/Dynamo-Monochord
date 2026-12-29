@@ -860,12 +860,24 @@
     ctx.save();
     ctx.translate(x, y);
 
+    // Target harmonic ratios per level (Pythagorean string division)
+    const LEVEL_RATIOS = [
+      { label: '1:2', value: 0.5, name: 'Octave' },
+      { label: '2:3', value: 0.667, name: 'Perfect 5th' },
+      { label: '3:4', value: 0.75, name: 'Perfect 4th' },
+      { label: '4:5', value: 0.8, name: 'Major 3rd' },
+      { label: '3:5', value: 0.6, name: 'Major 6th' },
+    ];
+    const targetRatio = LEVEL_RATIOS[currentLevelIdx % LEVEL_RATIOS.length];
+    const currentRatio = Math.max(0.15, Math.min(0.9, 0.5 + (bridgeOffset / 240)));
+    const isInTune = Math.abs(currentRatio - targetRatio.value) <= 0.04;
+
     // Chassis baseplate
-    ctx.fillStyle = 'rgba(20, 26, 40, 0.72)';
-    ctx.strokeStyle = 'rgba(245, 196, 105, 0.28)';
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = 'rgba(20, 26, 40, 0.78)';
+    ctx.strokeStyle = isInTune ? 'rgba(94, 234, 212, 0.75)' : 'rgba(245, 196, 105, 0.28)';
+    ctx.lineWidth = isInTune ? 2 : 1.5;
     ctx.beginPath();
-    ctx.roundRect(0, 0, 232, 68, 10);
+    ctx.roundRect(0, 0, 268, 76, 10);
     ctx.fill();
     ctx.stroke();
 
@@ -896,44 +908,72 @@
       ctx.restore();
     });
 
-    // Movable bridge supports
-    const bShift = Math.max(-14, Math.min(14, bridgeOffset * 0.12));
-    const b1 = 68 + bShift * 0.5;
-    const b2 = 148 + bShift * 0.5;
-    [b1, b2].forEach((bx) => {
-      ctx.fillStyle = '#3c4a66';
-      ctx.strokeStyle = '#f5c469';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(bx - 5, 52);
-      ctx.lineTo(bx, 34);
-      ctx.lineTo(bx + 5, 52);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    });
-
-    // Vibrating assembly string between movable bridges
+    // String division ruler bar & target ratio marker
+    const rX = 64;
+    const rW = 100;
+    const dividerX = rX + rW * currentRatio;
+    const targetX = rX + rW * targetRatio.value;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(b1, 34);
-    const vib = Math.sin(t * 16) * (2.2 * coilPower);
-    ctx.quadraticCurveTo((b1 + b2) / 2, 34 + vib, b2, 34);
-    ctx.strokeStyle = '#ffda8a';
+    ctx.moveTo(rX, 54);
+    ctx.lineTo(rX + rW, 54);
+    ctx.stroke();
+    // Target notch
+    ctx.strokeStyle = '#5eead4';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(targetX, 49);
+    ctx.lineTo(targetX, 59);
+    ctx.stroke();
+
+    // Movable bridge divider support
+    ctx.fillStyle = isInTune ? '#5eead4' : '#3c4a66';
+    ctx.strokeStyle = isInTune ? '#ffffff' : '#f5c469';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(dividerX - 5, 52);
+    ctx.lineTo(dividerX, 34);
+    ctx.lineTo(dividerX + 5, 52);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Vibrating assembly string split into two harmonic segments
+    ctx.beginPath();
+    ctx.moveTo(rX, 34);
+    const vibL = Math.sin(t * (16 / currentRatio)) * (2.2 * coilPower);
+    ctx.quadraticCurveTo((rX + dividerX) / 2, 34 + vibL, dividerX, 34);
+    ctx.strokeStyle = isInTune ? '#5eead4' : '#ffda8a';
     ctx.lineWidth = 2;
     ctx.stroke();
 
+    ctx.beginPath();
+    ctx.moveTo(dividerX, 34);
+    const vibR = Math.sin(t * (16 / (1 - currentRatio))) * (2.2 * coilPower);
+    ctx.quadraticCurveTo((dividerX + rX + rW) / 2, 34 + vibR, rX + rW, 34);
+    ctx.strokeStyle = isInTune ? '#5eead4' : 'rgba(255, 218, 138, 0.72)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Ratio readout text
+    ctx.fillStyle = isInTune ? '#5eead4' : 'rgba(238, 241, 247, 0.78)';
+    ctx.font = '600 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`RATIO ${currentRatio.toFixed(2)} / ${targetRatio.label} ${isInTune ? '✓' : ''}`, rX + rW / 2, 68);
+
     // Mechanical analog indicator dial (Coil Power)
     ctx.beginPath();
-    ctx.arc(194, 34, 19, 0, Math.PI * 2);
+    ctx.arc(216, 34, 19, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(12, 16, 26, 0.9)';
     ctx.fill();
     ctx.lineWidth = 1.8;
-    ctx.strokeStyle = 'rgba(245, 196, 105, 0.45)';
+    ctx.strokeStyle = isInTune ? '#5eead4' : 'rgba(245, 196, 105, 0.45)';
     ctx.stroke();
     const dialAngle = Math.PI * 0.8 + ((coilPower - 0.6) / 0.9) * Math.PI * 1.4;
     ctx.beginPath();
-    ctx.moveTo(194, 34);
-    ctx.lineTo(194 + Math.cos(dialAngle) * 14, 34 + Math.sin(dialAngle) * 14);
+    ctx.moveTo(216, 34);
+    ctx.lineTo(216 + Math.cos(dialAngle) * 14, 34 + Math.sin(dialAngle) * 14);
     ctx.strokeStyle = '#5eead4';
     ctx.lineWidth = 2;
     ctx.stroke();
@@ -943,7 +983,7 @@
     ctx.fillStyle = 'rgba(238, 241, 247, 0.78)';
     ctx.font = '600 9px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`COIL · ${rpm} RPM`, 194, 62);
+    ctx.fillText(`${rpm} RPM`, 216, 68);
 
     ctx.restore();
   }
