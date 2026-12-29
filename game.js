@@ -1036,6 +1036,39 @@
     ctx.fillStyle = 'rgba(245, 196, 105, 0.12)';
     ctx.fillRect(0, 28, WORLD_W, 2);
 
+    // Industrial volumetric lighting beams from overhead rafters
+    [220, 500, 780].forEach((lx, i) => {
+      const sway = Math.sin(t * 0.45 + i * 1.4) * 18;
+      const beamGrad = ctx.createLinearGradient(lx, 0, lx + sway, WORLD_H * 0.85);
+      beamGrad.addColorStop(0, 'rgba(245, 196, 105, 0.08)');
+      beamGrad.addColorStop(1, 'rgba(245, 196, 105, 0)');
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(lx - 26, 0);
+      ctx.lineTo(lx + 26, 0);
+      ctx.lineTo(lx + 145 + sway, WORLD_H * 0.85);
+      ctx.lineTo(lx - 145 + sway, WORLD_H * 0.85);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Floating ambient particles (mist/dust motes rising through light)
+    ctx.fillStyle = 'rgba(255, 232, 180, 0.22)';
+    for (let i = 0; i < 18; i++) {
+      const px = (i * 61 + Math.sin(t * 0.7 + i) * 28 + WORLD_W) % WORLD_W;
+      const py = (WORLD_H - ((t * (14 + (i % 4) * 5) + i * 47) % WORLD_H));
+      const pr = 1 + (i % 3) * 0.7;
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Occasional electrical sparks arcing along the conduit
+    if (Math.sin(t * 7.3) > 0.94) {
+      const sx = 160 + ((Math.floor(t * 2) * 197) % 680);
+      spawnParticles(sx, 36, '#7dd3fc', 3, 95);
+    }
+
     // Rotating flywheels in the turbine pit (driven by real angular momentum)
     drawFlywheel(170, 390, 96, flywheelAngle * 0.6);
     drawFlywheel(505, 310, 128, -flywheelAngle * 0.42);
