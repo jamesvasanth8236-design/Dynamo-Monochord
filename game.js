@@ -20,6 +20,7 @@
   const hintBar = document.getElementById('hintBar');
   const levelStrip = document.getElementById('levelStrip');
 
+  const btnMenu = document.getElementById('btnMenu');
   const btnLaunch = document.getElementById('btnLaunch');
   const btnUndo = document.getElementById('btnUndo');
   const btnClear = document.getElementById('btnClear');
@@ -33,12 +34,44 @@
   const btnReplayLevel = document.getElementById('btnReplayLevel');
   const btnNextLevel = document.getElementById('btnNextLevel');
 
-  // Web Audio synthesizer for plucked strings & chimes
+  // Main menu & modals
+  const mainMenu = document.getElementById('mainMenu');
+  const menuBgCanvas = document.getElementById('menuBgCanvas');
+  const menuBgCtx = menuBgCanvas.getContext('2d');
+  const menuPlay = document.getElementById('menuPlay');
+  const menuLevels = document.getElementById('menuLevels');
+  const menuInstructions = document.getElementById('menuInstructions');
+  const menuSettings = document.getElementById('menuSettings');
+  const menuMusic = document.getElementById('menuMusic');
+  const menuSound = document.getElementById('menuSound');
+  const menuExit = document.getElementById('menuExit');
+
+  const levelsModal = document.getElementById('levelsModal');
+  const levelsGrid = document.getElementById('levelsGrid');
+  const closeLevelsModal = document.getElementById('closeLevelsModal');
+  const instructionsModal = document.getElementById('instructionsModal');
+  const closeInstructionsModal = document.getElementById('closeInstructionsModal');
+  const settingsModal = document.getElementById('settingsModal');
+  const closeSettingsModal = document.getElementById('closeSettingsModal');
+  const toggleMusic = document.getElementById('toggleMusic');
+  const toggleSound = document.getElementById('toggleSound');
+  const musicVolumeInput = document.getElementById('musicVolume');
+  const sfxVolumeInput = document.getElementById('sfxVolume');
+  const btnResetProgress = document.getElementById('btnResetProgress');
+  const exitModal = document.getElementById('exitModal');
+  const closeExitModal = document.getElementById('closeExitModal');
+
+  // Web Audio synthesizer for plucked strings, chimes & ambient music
   let audioCtx = null;
   let soundEnabled = true;
+  let musicEnabled = true;
+  let sfxVolume = 0.8;
+  let musicVolume = 0.4;
+  let musicTimer = null;
+  let musicStep = 0;
 
   function ensureAudio() {
-    if (!soundEnabled) return null;
+    if (!soundEnabled && !musicEnabled) return null;
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) audioCtx = new AC();
@@ -49,7 +82,42 @@
     return audioCtx;
   }
 
+  function playMusicNote() {
+    if (!musicEnabled || !audioCtx || audioCtx.state !== 'running') return;
+    const scale = [196.0, 246.94, 293.66, 329.63, 392.0, 293.66, 246.94, 220.0];
+    const freq = scale[musicStep % scale.length];
+    musicStep++;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.07 * musicVolume, now + 0.18);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 1.7);
+  }
+
+  function startMusicLoop() {
+    if (musicTimer) return;
+    musicTimer = setInterval(playMusicNote, 1300);
+  }
+
+  function syncAudioUI() {
+    btnSound.textContent = soundEnabled ? '🔊' : '🔇';
+    menuSound.textContent = soundEnabled ? '🔊 Sound: On' : '🔇 Sound: Off';
+    menuSound.classList.toggle('is-off', !soundEnabled);
+    menuMusic.textContent = musicEnabled ? '♪ Music: On' : '♪ Music: Off';
+    menuMusic.classList.toggle('is-off', !musicEnabled);
+    toggleSound.checked = soundEnabled;
+    toggleMusic.checked = musicEnabled;
+  }
+
   function playPluck(freq = 260, volume = 0.14) {
+    if (!soundEnabled) return;
     const ac = ensureAudio();
     if (!ac) return;
     const now = ac.currentTime;
@@ -58,7 +126,7 @@
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(freq, now);
     osc.frequency.exponentialRampToValueAtTime(freq * 0.992, now + 0.45);
-    gain.gain.setValueAtTime(volume, now);
+    gain.gain.setValueAtTime(volume * sfxVolume, now);
     gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.55);
     osc.connect(gain);
     gain.connect(ac.destination);
@@ -67,6 +135,7 @@
   }
 
   function playChime(freqs = [523.25, 659.25, 783.99]) {
+    if (!soundEnabled) return;
     const ac = ensureAudio();
     if (!ac) return;
     freqs.forEach((f, idx) => {
@@ -75,7 +144,7 @@
       const gain = ac.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(f, now);
-      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.setValueAtTime(0.11 * sfxVolume, now);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.6);
       osc.connect(gain);
       gain.connect(ac.destination);
@@ -887,8 +956,109 @@
 
   btnSound.addEventListener('click', () => {
     soundEnabled = !soundEnabled;
-    btnSound.textContent = soundEnabled ? '🔊' : '🔇';
+    if (soundEnabled) ensureAudio();
+    syncAudioUI();
   });
+
+  // Main menu controls & modals
+  function openMainMenu() {
+    mainMenu.classList.remove('hidden');
+    levelsModal.classList.add('hidden');
+    instructionsModal.classList.add('hidden');
+    settingsModal.classList.add('hidden');
+    exitModal.classList.add('hidden');
+  }
+
+  function renderLevelsGrid() {
+    levelsGrid.innerHTML = '';
+    LEVELS.forEach((lvl, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'level-card-btn';
+      if (completedLevels.has(idx)) btn.classList.add('completed');
+      btn.innerHTML = `<div class="level-card-num">${idx + 1}${completedLevels.has(idx) ? ' ✓' : ''}</div><div class="level-card-name">${lvl.name}</div>`;
+      btn.addEventListener('click', () => {
+        ensureAudio();
+        startMusicLoop();
+        loadLevel(idx, false);
+        levelsModal.classList.add('hidden');
+        mainMenu.classList.add('hidden');
+      });
+      levelsGrid.appendChild(btn);
+    });
+  }
+
+  btnMenu.addEventListener('click', openMainMenu);
+
+  menuPlay.addEventListener('click', () => {
+    ensureAudio();
+    startMusicLoop();
+    mainMenu.classList.add('hidden');
+    playPluck(329.63, 0.12);
+  });
+
+  menuLevels.addEventListener('click', () => {
+    renderLevelsGrid();
+    levelsModal.classList.remove('hidden');
+  });
+  closeLevelsModal.addEventListener('click', () => levelsModal.classList.add('hidden'));
+
+  menuInstructions.addEventListener('click', () => instructionsModal.classList.remove('hidden'));
+  closeInstructionsModal.addEventListener('click', () => instructionsModal.classList.add('hidden'));
+
+  menuSettings.addEventListener('click', () => settingsModal.classList.remove('hidden'));
+  closeSettingsModal.addEventListener('click', () => settingsModal.classList.add('hidden'));
+
+  menuMusic.addEventListener('click', () => {
+    musicEnabled = !musicEnabled;
+    if (musicEnabled) {
+      ensureAudio();
+      startMusicLoop();
+    }
+    syncAudioUI();
+  });
+
+  menuSound.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    if (soundEnabled) {
+      ensureAudio();
+      playPluck(392.0, 0.1);
+    }
+    syncAudioUI();
+  });
+
+  toggleMusic.addEventListener('change', () => {
+    musicEnabled = toggleMusic.checked;
+    if (musicEnabled) {
+      ensureAudio();
+      startMusicLoop();
+    }
+    syncAudioUI();
+  });
+
+  toggleSound.addEventListener('change', () => {
+    soundEnabled = toggleSound.checked;
+    if (soundEnabled) ensureAudio();
+    syncAudioUI();
+  });
+
+  musicVolumeInput.addEventListener('input', () => {
+    musicVolume = Number(musicVolumeInput.value) / 100;
+  });
+
+  sfxVolumeInput.addEventListener('input', () => {
+    sfxVolume = Number(sfxVolumeInput.value) / 100;
+  });
+
+  btnResetProgress.addEventListener('click', () => {
+    completedLevels.clear();
+    renderLevelStrip();
+    renderLevelsGrid();
+    loadLevel(0, false);
+  });
+
+  menuExit.addEventListener('click', () => exitModal.classList.remove('hidden'));
+  closeExitModal.addEventListener('click', () => exitModal.classList.add('hidden'));
 
   btnReplayLevel.addEventListener('click', () => resetOrbOnly());
 
@@ -903,6 +1073,15 @@
 
   // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') {
+      if (!levelsModal.classList.contains('hidden')) levelsModal.classList.add('hidden');
+      else if (!instructionsModal.classList.contains('hidden')) instructionsModal.classList.add('hidden');
+      else if (!settingsModal.classList.contains('hidden')) settingsModal.classList.add('hidden');
+      else if (!exitModal.classList.contains('hidden')) exitModal.classList.add('hidden');
+      else if (mainMenu.classList.contains('hidden')) openMainMenu();
+      return;
+    }
+    if (!mainMenu.classList.contains('hidden')) return;
     if (e.code === 'Space') {
       e.preventDefault();
       btnLaunch.click();
@@ -915,7 +1094,40 @@
     }
   });
 
+  // Animated background for the main menu (vibrating monochord strings & glowing orbs)
+  function renderMenuBg(now) {
+    if (!mainMenu.classList.contains('hidden')) {
+      const w = menuBgCanvas.width = window.innerWidth;
+      const h = menuBgCanvas.height = window.innerHeight;
+      const t = now * 0.0012;
+      menuBgCtx.clearRect(0, 0, w, h);
+
+      const stringCount = 6;
+      for (let i = 0; i < stringCount; i++) {
+        const yBase = (h / (stringCount + 1)) * (i + 1);
+        const amp = 14 + Math.sin(t * 0.7 + i * 1.1) * 18;
+        menuBgCtx.save();
+        menuBgCtx.beginPath();
+        for (let x = 0; x <= w; x += 24) {
+          const env = Math.sin((x / w) * Math.PI);
+          const y = yBase + Math.sin(t * (2.2 + i * 0.35) + x * 0.008) * amp * env;
+          if (x === 0) menuBgCtx.moveTo(x, y);
+          else menuBgCtx.lineTo(x, y);
+        }
+        menuBgCtx.strokeStyle = i % 2 === 0
+          ? 'rgba(245, 196, 105, 0.28)'
+          : 'rgba(94, 234, 212, 0.2)';
+        menuBgCtx.lineWidth = i % 2 === 0 ? 2 : 1.5;
+        menuBgCtx.stroke();
+        menuBgCtx.restore();
+      }
+    }
+    requestAnimationFrame(renderMenuBg);
+  }
+
   // Start
+  syncAudioUI();
   loadLevel(0, false);
   requestAnimationFrame(loop);
+  requestAnimationFrame(renderMenuBg);
 })();

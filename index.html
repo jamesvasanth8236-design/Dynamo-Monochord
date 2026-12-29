@@ -29,6 +29,7 @@
       </div>
 
       <div class="hud-right">
+        <button class="btn" id="btnMenu" title="Main Menu (Esc)">Menu</button>
         <button class="btn btn-primary" id="btnLaunch" title="Launch Orb (Space)">Launch</button>
         <button class="btn" id="btnUndo" title="Undo last string (Z)">Undo</button>
         <button class="btn" id="btnClear" title="Clear strings (C)">Clear</button>
@@ -56,6 +57,101 @@
           <div class="overlay-actions">
             <button class="btn" id="btnReplayLevel">Replay</button>
             <button class="btn btn-primary" id="btnNextLevel">Next Level</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animated Main Menu Overlay -->
+      <div class="menu-overlay" id="mainMenu" aria-label="Main Menu">
+        <canvas id="menuBgCanvas" aria-hidden="true"></canvas>
+        <div class="menu-content">
+          <div class="menu-eyebrow">Acoustic Physics Puzzle</div>
+          <h1 class="menu-title">Dynamo <span>Monochord</span></h1>
+          <p class="menu-subtitle">Pluck taut brass strings, tune the bounce, and ring every Harmonic Core.</p>
+
+          <div class="menu-buttons">
+            <button class="menu-btn menu-btn-primary" id="menuPlay">Play</button>
+            <button class="menu-btn" id="menuLevels">Levels</button>
+            <button class="menu-btn" id="menuInstructions">Instructions</button>
+            <button class="menu-btn" id="menuSettings">Settings</button>
+          </div>
+
+          <div class="menu-utility">
+            <button class="chip-btn" id="menuMusic" type="button">♪ Music: On</button>
+            <button class="chip-btn" id="menuSound" type="button">🔊 Sound: On</button>
+            <button class="chip-btn chip-danger" id="menuExit" type="button">✕ Exit</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Selection Modal -->
+      <div class="overlay hidden" id="levelsModal">
+        <div class="overlay-card modal-wide">
+          <div class="overlay-eyebrow">Select Stage</div>
+          <h2 class="overlay-title">Levels</h2>
+          <div class="levels-grid" id="levelsGrid"></div>
+          <div class="overlay-actions">
+            <button class="btn btn-primary" id="closeLevelsModal">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instructions Modal -->
+      <div class="overlay hidden" id="instructionsModal">
+        <div class="overlay-card modal-wide">
+          <div class="overlay-eyebrow">How to Play</div>
+          <h2 class="overlay-title">Instructions</h2>
+          <ul class="instructions-list">
+            <li><strong>Draw Strings:</strong> Click or touch &amp; drag on the canvas to stretch a bouncy monochord string.</li>
+            <li><strong>Launch Orb:</strong> Press <strong>Launch</strong> or <code>Space</code> to drop the Dynamo Orb.</li>
+            <li><strong>Tuning Nodes:</strong> Collect all glowing teal diamonds before entering the Harmonic Core.</li>
+            <li><strong>Hazards:</strong> Avoid red static spikes and time your launch around moving brass dampers.</li>
+            <li><strong>Shortcuts:</strong> <code>Z</code> Undo, <code>C</code> Clear, <code>R</code> Reset, <code>Esc</code> Menu.</li>
+          </ul>
+          <div class="overlay-actions">
+            <button class="btn btn-primary" id="closeInstructionsModal">Got It</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Modal -->
+      <div class="overlay hidden" id="settingsModal">
+        <div class="overlay-card modal-wide">
+          <div class="overlay-eyebrow">Audio &amp; Preferences</div>
+          <h2 class="overlay-title">Settings</h2>
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Ambient Music</span>
+              <input type="checkbox" id="toggleMusic" checked />
+            </label>
+            <label class="setting-row">
+              <span>Sound Effects</span>
+              <input type="checkbox" id="toggleSound" checked />
+            </label>
+            <label class="setting-row">
+              <span>Music Volume</span>
+              <input type="range" id="musicVolume" min="0" max="100" value="40" />
+            </label>
+            <label class="setting-row">
+              <span>SFX Volume</span>
+              <input type="range" id="sfxVolume" min="0" max="100" value="80" />
+            </label>
+          </div>
+          <div class="overlay-actions">
+            <button class="btn" id="btnResetProgress">Reset Progress</button>
+            <button class="btn btn-primary" id="closeSettingsModal">Done</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exit Confirmation / Goodbye Modal -->
+      <div class="overlay hidden" id="exitModal">
+        <div class="overlay-card">
+          <div class="overlay-eyebrow">Session Paused</div>
+          <h2 class="overlay-title">Thanks for Playing</h2>
+          <p class="overlay-desc">You can safely close this browser tab, or return to the main menu anytime.</p>
+          <div class="overlay-actions">
+            <button class="btn btn-primary" id="closeExitModal">Return to Menu</button>
           </div>
         </div>
       </div>
