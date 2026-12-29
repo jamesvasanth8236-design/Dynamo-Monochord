@@ -113,18 +113,41 @@
         </div>
       </div>
 
-      <!-- Instructions Modal -->
+      <!-- Instructions / Interactive Tutorial Modal -->
       <div class="overlay hidden" id="instructionsModal">
         <div class="overlay-card modal-wide">
-          <div class="overlay-eyebrow">How to Play</div>
-          <h2 class="overlay-title">Instructions</h2>
-          <ul class="instructions-list">
-            <li><strong>Draw Strings:</strong> Click or touch &amp; drag on the canvas to stretch a bouncy monochord string.</li>
-            <li><strong>Launch Orb:</strong> Press <strong>Launch</strong> or <code>Space</code> to drop the Dynamo Orb.</li>
-            <li><strong>Tuning Nodes:</strong> Collect all glowing teal diamonds before entering the Harmonic Core.</li>
-            <li><strong>Hazards:</strong> Avoid red static spikes and time your launch around moving brass dampers.</li>
-            <li><strong>Shortcuts:</strong> <code>Z</code> Undo, <code>C</code> Clear, <code>R</code> Reset, <code>Esc</code> Menu.</li>
-          </ul>
+          <div class="overlay-eyebrow">Interactive Tutorial</div>
+          <h2 class="overlay-title">How to Play</h2>
+          <div class="instructions-list">
+            <details open>
+              <summary><strong>1. Flywheel Rotation</strong></summary>
+              <p>Scroll the <strong>Mouse Wheel</strong> or press <code>Q</code> (backspin) / <code>E</code> (forward) to build rotational momentum. Press <code>X</code> to brake.</p>
+            </details>
+            <details>
+              <summary><strong>2. Bridge Movement</strong></summary>
+              <p>Drag the bridge divider directly along the monochord ruler or press <code>Arrow</code> keys. Click <strong>Bridge 0</strong> to re-center.</p>
+            </details>
+            <details>
+              <summary><strong>3. Vibrating Strings</strong></summary>
+              <p>Click/touch &amp; drag on the canvas to draw bouncy strings. Drag either brass anchor peg to resize/retune live, or press <code>P</code> to pluck all strings.</p>
+            </details>
+            <details>
+              <summary><strong>4. Exact Ratio Division</strong></summary>
+              <p>Align the movable bridge with the teal target notch on the ruler (e.g., <code>1:2</code>, <code>2:3</code>, <code>3:4</code>, <code>4:5</code>, <code>3:5</code>). It magnetically snaps and glows teal when locked!</p>
+            </details>
+            <details>
+              <summary><strong>5. Torque Spikes</strong></summary>
+              <p>On Levels 2–5, sudden red warnings flash when a backspin spike jolts the flywheel and bridge. Counter with <code>E</code> / Mouse Wheel and quickly re-center the bridge. Press <code>T</code> to practice one.</p>
+            </details>
+            <details>
+              <summary><strong>6. Fog &amp; Visibility</strong></summary>
+              <p>Higher levels feature drifting fog and a fading Harmonic Core. Watch the core's pulse and use the top telemetry bar to track your objective progress.</p>
+            </details>
+            <details>
+              <summary><strong>7. Physics-Based Controls</strong></summary>
+              <p>Press <code>Space</code> to Launch, <code>[</code> / <code>]</code> to tune magnetic coil power (string bounce), <code>W A S D</code> to nudge the spawn assembly, <code>Z</code> Undo, <code>C</code> Clear, <code>R</code> Reset.</p>
+            </details>
+          </div>
           <div class="overlay-actions">
             <button class="btn btn-primary" id="closeInstructionsModal">Got It</button>
           </div>
