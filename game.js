@@ -257,8 +257,18 @@
     },
     {
       name: 'Grand Monochord',
-      hint: 'Collect both Tuning Nodes, avoid the red static spikes, and ring the Core!',
-      maxStrings: 4,
+      hint: 'FINALE (75s): Interconnected assemblies, powerful torque spikes! Tune the 3:5 ratio, collect both Nodes, and ring the Core!',
+      maxStrings: 5,
+      timeLimit: 75,
+      dualAssemblies: true,
+      interconnected: true,
+      fogBoost: true,
+      unstableFlywheel: true,
+      spikeStrength: 2.0,
+      starterStrings: [
+        { x1: 95, y1: 280, x2: 245, y2: 330 },
+        { x1: 590, y1: 420, x2: 740, y2: 360 },
+      ],
       spawn: { x: 115, y: 120, r: 15 },
       launchVel: { x: 110, y: -20 },
       goal: { x: 875, y: 150, r: 34 },
@@ -871,6 +881,17 @@
     // Animated flywheel-coil monochord assembly (HUD-mounted machinery unit)
     drawMonochordAssembly(18, 42, t);
     if (LEVELS[currentLevelIdx].dualAssemblies) {
+      if (LEVELS[currentLevelIdx].interconnected) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(94, 234, 212, 0.45)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.moveTo(286, 76);
+        ctx.lineTo(WORLD_W - 286, 76);
+        ctx.stroke();
+        ctx.restore();
+      }
       drawMonochordAssembly(WORLD_W - 286, 42, t);
     }
 
