@@ -82,23 +82,58 @@
     return audioCtx;
   }
 
+  const LEVEL_THEMES = [
+    [196.0, 246.94, 293.66, 329.63, 392.0, 293.66, 246.94, 220.0],   // Level 1: Calm
+    [174.61, 207.65, 261.63, 233.08, 174.61, 261.63, 293.66, 233.08], // Level 2: Conduit
+    [220.0, 261.63, 329.63, 392.0, 329.63, 293.66, 246.94, 220.0],    // Level 3: Twin Dynamo
+    [146.83, 155.56, 220.0, 146.83, 164.81, 233.08, 155.56, 146.83],  // Level 4: Suspense
+    [130.81, 196.0, 261.63, 311.13, 392.0, 311.13, 261.63, 196.0],    // Level 5: Finale
+  ];
+
   function playMusicNote() {
     if (!musicEnabled || !audioCtx || audioCtx.state !== 'running') return;
-    const scale = [196.0, 246.94, 293.66, 329.63, 392.0, 293.66, 246.94, 220.0];
+    const scale = LEVEL_THEMES[currentLevelIdx % LEVEL_THEMES.length];
     const freq = scale[musicStep % scale.length];
     musicStep++;
     const now = audioCtx.currentTime;
+
+    // Theme melody note
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.type = 'sine';
+    osc.type = currentLevelIdx >= 3 ? 'triangle' : 'sine';
     osc.frequency.setValueAtTime(freq, now);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.07 * musicVolume, now + 0.18);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
+    gain.gain.linearRampToValueAtTime(0.07 * musicVolume, now + 0.16);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
     osc.start(now);
-    osc.stop(now + 1.7);
+    osc.stop(now + 1.55);
+
+    // Subtle hydroelectric turbine low drone
+    if (musicStep % 2 === 1) {
+      const hum = audioCtx.createOscillator();
+      const humGain = audioCtx.createGain();
+      hum.type = 'sawtooth';
+      hum.frequency.setValueAtTime(55 + currentLevelIdx * 4, now);
+      humGain.gain.setValueAtTime(0.0001, now);
+      humGain.gain.linearRampToValueAtTime(0.014 * musicVolume, now + 0.4);
+      humGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+      hum.connect(humGain);
+      humGain.connect(audioCtx.destination);
+      hum.start(now);
+      hum.stop(now + 2.45);
+    }
+  }
+
+  function playVictoryMusic() {
+    if (!musicEnabled && !soundEnabled) return;
+    playChime([523.25, 659.25, 783.99, 1046.5, 1318.5]);
+  }
+
+  function playDefeatMusic() {
+    if (!musicEnabled && !soundEnabled) return;
+    playChime([246.94, 220.0, 196.0, 146.83]);
   }
 
   function startMusicLoop() {
@@ -538,7 +573,7 @@
     if (earnedStars === 3) achievements.add('master_tuner');
     saveProgress();
 
-    playChime([523.25, 659.25, 783.99, 1046.5]);
+    playVictoryMusic();
     spawnParticles(ball.x, ball.y, '#5eead4', 26, 220);
     renderLevelStrip();
 
@@ -554,7 +589,7 @@
 
   function triggerLose(reason) {
     mode = 'lost';
-    playPluck(95, 0.16);
+    playDefeatMusic();
     spawnParticles(ball.x, ball.y, '#f87171', 20, 180);
     overlayEyebrow.textContent = 'Out of Tune';
     overlayTitle.textContent = reason;
