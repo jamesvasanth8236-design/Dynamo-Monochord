@@ -266,6 +266,7 @@
   let dragStart = null;
   let dragEnd = null;
   let draggingEndpoint = null; // { stringIdx, end: 1 | 2 }
+  let draggingBridge = false;  // direct drag of the monochord assembly bridge divider
   let lastFrame = performance.now();
 
   // Interactive machinery controls state
@@ -1233,6 +1234,15 @@
     ensureAudio();
     const pt = toWorldCoords(e.clientX, e.clientY);
 
+    // Check if clicking on the monochord assembly bridge ruler (x: 18+64..18+164, y: 42+28..42+64)
+    if (pt.x >= 72 && pt.x <= 192 && pt.y >= 64 && pt.y <= 112) {
+      draggingBridge = true;
+      canvas.setPointerCapture(e.pointerId);
+      const ratio = Math.max(0.15, Math.min(0.9, (pt.x - 82) / 100));
+      bridgeOffset = (ratio - 0.5) * 240;
+      return;
+    }
+
     // Check if clicking near an existing string endpoint to adjust it
     for (let i = strings.length - 1; i >= 0; i--) {
       const s = strings[i];
@@ -1256,6 +1266,17 @@
 
   canvas.addEventListener('pointermove', (e) => {
     const pt = toWorldCoords(e.clientX, e.clientY);
+    if (draggingBridge) {
+      const targetRatios = [0.5, 0.667, 0.75, 0.8, 0.6];
+      const target = targetRatios[currentLevelIdx % targetRatios.length];
+      let ratio = Math.max(0.15, Math.min(0.9, (pt.x - 82) / 100));
+      // Magnetic detent snap to exact harmonic ratio
+      if (Math.abs(ratio - target) <= 0.025) {
+        ratio = target;
+      }
+      bridgeOffset = Math.max(-120, Math.min(120, (ratio - 0.5) * 240));
+      return;
+    }
     if (draggingEndpoint) {
       const s = strings[draggingEndpoint.stringIdx];
       if (s) {
@@ -1286,6 +1307,17 @@
   });
 
   function finishDrag() {
+    if (draggingBridge) {
+      draggingBridge = false;
+      const targetRatios = [0.5, 0.667, 0.75, 0.8, 0.6];
+      const target = targetRatios[currentLevelIdx % targetRatios.length];
+      const current = 0.5 + bridgeOffset / 240;
+      if (Math.abs(current - target) <= 0.025) {
+        bridgeOffset = (target - 0.5) * 240;
+        playChime([523.25, 783.99]);
+      }
+      return;
+    }
     if (draggingEndpoint) {
       const s = strings[draggingEndpoint.stringIdx];
       if (s) {
