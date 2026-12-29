@@ -265,6 +265,7 @@
   let particles = [];
   let dragStart = null;
   let dragEnd = null;
+  let draggingEndpoint = null; // { stringIdx, end: 1 | 2 }
   let lastFrame = performance.now();
 
   // Interactive machinery controls state
@@ -653,7 +654,7 @@
     ctx.lineCap = 'round';
     ctx.stroke();
 
-    // Brass anchor pegs
+    // Brass anchor pegs (interactive draggable endpoints)
     ctx.shadowBlur = 0;
     ctx.setLineDash([]);
     [
@@ -661,13 +662,51 @@
       [s.x2, s.y2],
     ].forEach(([px, py]) => {
       ctx.beginPath();
-      ctx.arc(px, py, isPreview ? 5 : 6.5, 0, Math.PI * 2);
+      ctx.arc(px, py, isPreview ? 5 : 8, 0, Math.PI * 2);
       ctx.fillStyle = isPreview ? 'rgba(245,196,105,0.65)' : '#e0a94f';
       ctx.fill();
       ctx.strokeStyle = '#14120c';
       ctx.lineWidth = 2;
       ctx.stroke();
     });
+
+    // Adjustable measurement markers & readout (length, frequency, tension)
+    if (len >= 40) {
+      const freq = Math.round(Math.max(120, Math.min(720, (740 - len * 1.45) * (0.75 + coilPower * 0.25))));
+      const tension = Math.round((len * 0.28 + 30) * coilPower);
+
+      // Ruler tick marks along the string
+      const ticks = Math.max(2, Math.floor(len / 48));
+      ctx.strokeStyle = 'rgba(245, 196, 105, 0.32)';
+      ctx.lineWidth = 1.2;
+      for (let i = 1; i < ticks; i++) {
+        const f = i / ticks;
+        const tx = s.x1 + dx * f;
+        const ty = s.y1 + dy * f;
+        ctx.beginPath();
+        ctx.moveTo(tx - nx * 6, ty - ny * 6);
+        ctx.lineTo(tx + nx * 6, ty + ny * 6);
+        ctx.stroke();
+      }
+
+      // Floating measurement pill
+      const label = `${Math.round(len)}px · ${freq}Hz · ${tension}N`;
+      ctx.font = '600 10px system-ui, sans-serif';
+      const tw = ctx.measureText(label).width;
+      const lx = midX + nx * 20;
+      const ly = midY + ny * 20;
+      ctx.fillStyle = 'rgba(12, 16, 26, 0.84)';
+      ctx.strokeStyle = 'rgba(245, 196, 105, 0.38)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(lx - tw / 2 - 6, ly - 9, tw + 12, 18, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffda8a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, lx, ly);
+    }
     ctx.restore();
   }
 
@@ -1139,20 +1178,51 @@
     requestAnimationFrame(loop);
   }
 
-  // Pointer input for drawing strings
+  // Pointer input for drawing strings & dragging interactive endpoints
   canvas.addEventListener('pointerdown', (e) => {
     if (mode !== 'build') return;
-    if (strings.length >= LEVELS[currentLevelIdx].maxStrings) return;
     ensureAudio();
-    canvas.setPointerCapture(e.pointerId);
     const pt = toWorldCoords(e.clientX, e.clientY);
+
+    // Check if clicking near an existing string endpoint to adjust it
+    for (let i = strings.length - 1; i >= 0; i--) {
+      const s = strings[i];
+      if (Math.hypot(pt.x - s.x1, pt.y - s.y1) <= 14) {
+        draggingEndpoint = { stringIdx: i, end: 1 };
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+      if (Math.hypot(pt.x - s.x2, pt.y - s.y2) <= 14) {
+        draggingEndpoint = { stringIdx: i, end: 2 };
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+    }
+
+    if (strings.length >= LEVELS[currentLevelIdx].maxStrings) return;
+    canvas.setPointerCapture(e.pointerId);
     dragStart = pt;
     dragEnd = pt;
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (!dragStart) return;
     const pt = toWorldCoords(e.clientX, e.clientY);
+    if (draggingEndpoint) {
+      const s = strings[draggingEndpoint.stringIdx];
+      if (s) {
+        if (draggingEndpoint.end === 1) {
+          s.x1 = pt.x;
+          s.y1 = pt.y;
+        } else {
+          s.x2 = pt.x;
+          s.y2 = pt.y;
+        }
+        s.vib = 4;
+        s.glow = 0.5;
+      }
+      return;
+    }
+    if (!dragStart) return;
     const dx = pt.x - dragStart.x;
     const dy = pt.y - dragStart.y;
     const len = Math.hypot(dx, dy);
@@ -1167,6 +1237,16 @@
   });
 
   function finishDrag() {
+    if (draggingEndpoint) {
+      const s = strings[draggingEndpoint.stringIdx];
+      if (s) {
+        const len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+        const freq = Math.max(190, Math.min(640, 700 - len * 1.4));
+        playPluck(freq, 0.1);
+      }
+      draggingEndpoint = null;
+      return;
+    }
     if (!dragStart || !dragEnd) {
       dragStart = null;
       dragEnd = null;
