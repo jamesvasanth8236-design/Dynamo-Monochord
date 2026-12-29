@@ -230,8 +230,16 @@
     },
     {
       name: 'Twin Oscillators',
-      hint: 'Thread past the patrolling brass dampers and reach the upper core.',
-      maxStrings: 3,
+      hint: '60s Limit: Dual assemblies, unstable flywheel, strong torque spikes! Tune the 4:5 ratio and thread the dampers.',
+      maxStrings: 4,
+      timeLimit: 60,
+      dualAssemblies: true,
+      fogBoost: true,
+      unstableFlywheel: true,
+      spikeStrength: 1.6,
+      starterStrings: [
+        { x1: 110, y1: 360, x2: 260, y2: 390 },
+      ],
       spawn: { x: 125, y: 200, r: 15 },
       launchVel: { x: 145, y: -40 },
       goal: { x: 860, y: 220, r: 34 },
@@ -458,9 +466,10 @@
   }
 
   function triggerBackspinSpike() {
+    const mult = LEVELS[currentLevelIdx].spikeStrength || 1.0;
     const dir = Math.random() < 0.5 ? -1 : 1;
-    flywheelOmega = Math.max(-10, Math.min(10, flywheelOmega - 6.5));
-    bridgeOffset = Math.max(-120, Math.min(120, bridgeOffset + dir * (28 + Math.random() * 18)));
+    flywheelOmega = Math.max(-10, Math.min(10, flywheelOmega - 6.5 * mult));
+    bridgeOffset = Math.max(-120, Math.min(120, bridgeOffset + dir * (28 + Math.random() * 18) * mult));
     spikeWarningTimer = 2.0;
     playPluck(110, 0.16);
     spawnParticles(52, 76, '#f87171', 14, 150);
@@ -496,6 +505,9 @@
 
   function stepPhysics(dt) {
     // Realistic flywheel angular momentum & bearing friction
+    if (LEVELS[currentLevelIdx].unstableFlywheel && mode === 'run') {
+      flywheelOmega += Math.sin(simTime * 5.2) * 0.12;
+    }
     flywheelAngle += flywheelOmega * dt;
     flywheelOmega *= Math.pow(0.86, dt); // gentle rotational damping
     if (Math.abs(flywheelOmega) < 0.005) flywheelOmega = 0;
