@@ -974,6 +974,40 @@
     { bgTop: '#171c3a', bgBot: '#080b16', waterTop: 'rgba(94, 234, 212, 0.28)', waterBot: 'rgba(14, 24, 58, 0.72)', crest: 'rgba(125, 211, 252, 0.52)', fogAlpha: 0.16, fogSpeed: 28, waveAmp: 8, waveSpeed: 4.8 },
   ];
 
+  function drawGear(cx, cy, radius, teeth, angle, color = 'rgba(245, 196, 105, 0.22)') {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    const inner = radius * 0.82;
+    const outer = radius;
+    const step = (Math.PI * 2) / teeth;
+    for (let i = 0; i < teeth; i++) {
+      const a0 = i * step;
+      const a1 = a0 + step * 0.25;
+      const a2 = a0 + step * 0.5;
+      const a3 = a0 + step * 0.75;
+      if (i === 0) ctx.moveTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+      else ctx.lineTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+      ctx.lineTo(Math.cos(a1) * outer, Math.sin(a1) * outer);
+      ctx.lineTo(Math.cos(a2) * outer, Math.sin(a2) * outer);
+      ctx.lineTo(Math.cos(a3) * inner, Math.sin(a3) * inner);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(42, 50, 68, 0.42)';
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(16, 20, 30, 0.65)';
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawHydroPitAtmosphere(t) {
     const env = ENVIRONMENTS[currentLevelIdx % ENVIRONMENTS.length];
     ctx.save();
@@ -1006,6 +1040,27 @@
     drawFlywheel(170, 390, 96, flywheelAngle * 0.6);
     drawFlywheel(505, 310, 128, -flywheelAngle * 0.42);
     drawFlywheel(835, 420, 86, flywheelAngle * 0.78);
+
+    // Interlocking mechanical gears synced to flywheel rotation
+    drawGear(118, 496, 36, 12, -flywheelAngle * 0.9);
+    drawGear(174, 520, 26, 9, flywheelAngle * 1.2 + 0.3);
+    drawGear(888, 508, 34, 11, -flywheelAngle * 0.95);
+    drawGear(938, 476, 22, 8, flywheelAngle * 1.3 + 0.2);
+
+    // Live torque indicator bar under the primary assembly
+    const torqueNorm = Math.max(-1, Math.min(1, flywheelOmega / 10));
+    ctx.save();
+    ctx.fillStyle = 'rgba(12, 16, 26, 0.72)';
+    ctx.strokeStyle = 'rgba(245, 196, 105, 0.32)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(18, 124, 130, 10, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = torqueNorm < 0 ? '#f87171' : '#5eead4';
+    const mid = 83;
+    ctx.fillRect(torqueNorm < 0 ? mid + torqueNorm * 62 : mid, 126, Math.abs(torqueNorm) * 62, 6);
+    ctx.restore();
 
     // Animated flywheel-coil monochord assembly (HUD-mounted machinery unit)
     drawMonochordAssembly(18, 42, t);
